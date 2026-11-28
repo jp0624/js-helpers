@@ -1,0 +1,240 @@
+[Box model and sizing]
+Border-box sizing | .demo { box-sizing: border-box; width: 12rem; padding: 1rem; border: 4px solid teal; } | box-border w-48 p-4 border-4 border-teal-700
+Content-box sizing | .demo { box-sizing: content-box; width: 12rem; padding: 1rem; border: 4px solid teal; } | box-content w-48 p-4 border-4 border-teal-700
+Minimum inline size | .demo { display: inline-block; min-inline-size: 10rem; } | inline-block min-w-40
+Maximum reading width | .demo { max-width: 32ch; } | max-w-[32ch] | <p @>A comfortable line length makes longer paragraphs easier to read and follow.</p>
+Width that follows content | .demo { width: fit-content; padding: .5rem 1rem; } | w-fit px-4 py-2
+Fluid width with a maximum | .demo { width: min(100%, 20rem); } | w-[min(100%,20rem)]
+Minimum block height | .demo { min-height: 7rem; } | min-h-28
+Square aspect ratio | .demo { width: 6rem; aspect-ratio: 1; } | w-24 aspect-square
+Widescreen aspect ratio | .demo { width: min(100%, 15rem); aspect-ratio: 16 / 9; } | w-full max-w-60 aspect-video
+Asymmetric padding | .demo { padding: 1.5rem 2rem .5rem 1rem; } | pt-6 pr-8 pb-2 pl-4
+Logical start padding | .demo { padding-inline-start: 2rem; } | ps-8 | <p dir="rtl" @>Start padding in RTL</p>
+Centre a fixed-width box with margins | .demo { width: 10rem; margin-inline: auto; } | w-40 mx-auto
+Negative margin overlap | .demo + .demo { margin-top: -.375rem; margin-left: 1rem; } | [&+.demo]:-mt-1.5 [&+.demo]:ml-4 | <div @>First</div><div class="demo">Second</div>
+Resize a text area vertically | .demo { resize: vertical; width: 100%; min-height: 4rem; } | resize-y w-full min-h-16 | <textarea @ aria-label="Notes">Resize from the bottom corner</textarea>
+[Flexbox]
+Horizontal flex row | .demo { display: flex; gap: .5rem; } | flex gap-2 | items
+Vertical flex stack | .demo { display: flex; flex-direction: column; gap: .5rem; } | flex flex-col gap-2 | items
+Reverse a flex row | .demo { display: flex; flex-direction: row-reverse; gap: .5rem; } | flex flex-row-reverse gap-2 | items
+Reverse a flex column | .demo { display: flex; flex-direction: column-reverse; gap: .5rem; } | flex flex-col-reverse gap-2 | items
+Wrap a flex row onto new lines | .demo { display: flex; flex-wrap: wrap; width: 9rem; gap: .5rem; } | flex flex-wrap w-36 gap-2 | items
+Reverse the wrap direction | .demo { display: flex; flex-wrap: wrap-reverse; width: 9rem; gap: .5rem; } | flex flex-wrap-reverse w-36 gap-2 | items
+Put space between flex items | .demo { display: flex; justify-content: space-between; } | flex justify-between | items
+Put equal space around flex items | .demo { display: flex; justify-content: space-evenly; } | flex justify-evenly | items
+Align items at the cross-axis end | .demo { display: flex; align-items: flex-end; min-height: 5rem; gap: .5rem; } | flex items-end min-h-20 gap-2 | items
+Align text on its baseline | .demo { display: flex; align-items: baseline; gap: .5rem; } .demo > :first-child { font-size: 2rem; } | flex items-baseline gap-2 [&>:first-child]:text-[2rem] | items
+Let one flex item absorb free space | .demo { display: flex; gap: .5rem; } .demo > :nth-child(2) { flex-grow: 1; } | flex gap-2 [&>:nth-child(2)]:grow | items
+Give flex items equal initial sizes | .demo { display: flex; gap: .5rem; } .demo > * { flex: 1; } | flex gap-2 [&>*]:flex-1 | items
+Change one item's cross-axis alignment | .demo { display: flex; align-items: center; min-height: 5rem; gap: .5rem; } .demo > :last-child { align-self: flex-start; } | flex items-center min-h-20 gap-2 [&>:last-child]:self-start | items
+Prevent a flex item from shrinking | .demo { display: flex; width: 12rem; } .demo > :first-child { width: 8rem; flex-shrink: 0; } | flex w-48 [&>:first-child]:w-32 [&>:first-child]:shrink-0 | items
+[Grid]
+Create three equal columns | .demo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; } | grid grid-cols-3 gap-2 | items
+Mix fixed and flexible columns | .demo { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .5rem; } | grid grid-cols-[5rem_minmax(0,1fr)] gap-2 | items
+Build responsive auto-fit tracks | .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: .5rem; } | grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 | items
+Reserve empty columns with auto-fill | .demo { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: .5rem; } | grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-2 | items
+Span two columns with one item | .demo { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; } .demo > :first-child { grid-column: span 2; } | grid grid-cols-3 gap-2 [&>:first-child]:col-span-2 | items
+Place an item in a specific column | .demo { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; } .demo > :first-child { grid-column-start: 2; } | grid grid-cols-3 gap-2 [&>:first-child]:col-start-2 | items
+Span two grid rows | .demo { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; } .demo > :first-child { grid-row: span 2; } | grid grid-cols-2 gap-2 [&>:first-child]:row-span-2 | items
+Set a minimum for implicit rows | .demo { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(3rem, auto); gap: .5rem; } | grid grid-cols-2 auto-rows-[minmax(3rem,auto)] gap-2 | items
+Fill grid columns before rows | .demo { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 1fr); gap: .5rem; } | grid grid-flow-col grid-rows-2 gap-2 | items
+Centre grid items on both axes | .demo { display: grid; place-items: center; min-height: 6rem; } | grid place-items-center min-h-24 | <div @><span class="tile">Centred</span></div>
+Move the grid tracks to the corner | .demo { display: grid; place-content: end; min-height: 6rem; } | grid place-content-end min-h-24 | <div @><span class="tile">End</span></div>
+Use different row and column gaps | .demo { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem .25rem; } | grid grid-cols-2 gap-y-4 gap-x-1 | items
+Name grid areas for a simple layout | .demo { display: grid; grid-template-areas: "header header" "aside main"; gap: .5rem; } .demo > :first-child { grid-area: header; } .demo > :nth-child(2) { grid-area: aside; } .demo > :last-child { grid-area: main; } | grid [grid-template-areas:'header_header'_'aside_main'] gap-2 [&>:first-child]:[grid-area:header] [&>:nth-child(2)]:[grid-area:aside] [&>:last-child]:[grid-area:main] | <div @><span class="tile">Header</span><span class="tile">Aside</span><span class="tile">Main</span></div>
+Use a subgrid for shared columns | .demo { display: grid; grid-template-columns: 4rem 8rem; gap: .5rem; } .demo > div { display: grid; grid-column: span 2; grid-template-columns: subgrid; } | grid grid-cols-[4rem_8rem] gap-2 [&>div]:grid [&>div]:col-span-2 [&>div]:grid-cols-subgrid | <div @><div><span class="tile">Name</span><span class="tile">Ada</span></div><div><span class="tile">Role</span><span class="tile">Engineer</span></div></div>
+[Typography]
+Use a system monospace family | .demo { font-family: ui-monospace, monospace; } | font-mono
+Use a system serif family | .demo { font-family: ui-serif, Georgia, serif; } | font-serif
+Style a prominent heading | .demo { font-size: 1.875rem; font-weight: 700; } | text-3xl font-bold | <h2 @>Release notes</h2>
+Set a comfortable line height | .demo { line-height: 1.8; max-width: 24ch; } | leading-[1.8] max-w-[24ch] | <p @>A little extra line spacing makes successive lines easier to follow.</p>
+Increase tracking on a label | .demo { letter-spacing: .15em; text-transform: uppercase; } | tracking-[.15em] uppercase | <p @>Library</p>
+Use tabular figures for aligned totals | .demo { font-variant-numeric: tabular-nums; font-family: sans-serif; } | tabular-nums font-sans | <div @>111.11<br>888.88</div>
+Use old-style numerals | .demo { font-variant-numeric: oldstyle-nums; font-family: Georgia, serif; } | oldstyle-nums font-serif | <div @>0123456789</div>
+Balance a multiline headline | .demo { max-width: 18ch; font-size: 1.4rem; text-wrap: balance; } | max-w-[18ch] text-[1.4rem] text-balance | <h2 @>A quick guide to building better forms</h2>
+Keep text on one line | .demo { white-space: nowrap; } | whitespace-nowrap
+Allow wrapped justification at the start edge | .demo { text-align: start; max-width: 20ch; } | text-start max-w-[20ch] | <p dir="rtl" @>Logical text alignment from the start edge.</p>
+Offset an underline | .demo { text-decoration: underline; text-underline-offset: .25em; } | underline underline-offset-[.25em] | <span @>Example link text</span>
+Give a decoration its own colour | .demo { text-decoration: underline; text-decoration-color: #9a3412; text-decoration-thickness: 3px; } | underline decoration-orange-800 decoration-[3px]
+Indent the first line | .demo { text-indent: 2rem; max-width: 26ch; } | indent-8 max-w-[26ch] | <p @>First-line indent works even when the rest of the paragraph wraps onto another line.</p>
+Keep a super-script from changing line height | .demo sup { vertical-align: super; font-size: .65em; line-height: 0; } | [&_sup]:align-super [&_sup]:text-[.65em] [&_sup]:leading-none | <p @>Area is measured in m<sup>2</sup>.</p>
+[Position and stacking]
+Place a badge in a corner | .demo { position: relative; min-height: 4rem; } .demo .tile { position: absolute; top: .5rem; right: .5rem; } | relative min-h-16 [&_.tile]:absolute [&_.tile]:top-2 [&_.tile]:right-2 | <div @>Draft <span class="tile">Beta</span></div>
+Pin a layer to all four edges | .demo { position: relative; min-height: 4rem; } .demo .tile { position: absolute; inset: .5rem; } | relative min-h-16 [&_.tile]:absolute [&_.tile]:inset-2 | <div @><span class="tile">Inset layer</span></div>
+Use logical positioning in RTL | .demo { position: relative; min-height: 4rem; } .tile { position: absolute; inset-inline-start: .5rem; } | relative min-h-16 [&_.tile]:absolute [&_.tile]:start-2 | <div dir="rtl" @><span class="tile">Start edge</span></div>
+Centre an absolutely positioned layer | .demo { position: relative; min-height: 5rem; } .tile { position: absolute; top: 50%; left: 50%; translate: -50% -50%; } | relative min-h-20 [&_.tile]:absolute [&_.tile]:top-1/2 [&_.tile]:left-1/2 [&_.tile]:-translate-x-1/2 [&_.tile]:-translate-y-1/2 | <div @><span class="tile">Centre</span></div>
+Keep a subheading visible while scrolling | .demo { height: 7rem; overflow: auto; } .demo .tile { position: sticky; top: 0; } | h-28 overflow-auto [&_.tile]:sticky [&_.tile]:top-0 | <div @><div class="tile">Pinned heading</div><p style="height:12rem">Scroll this panel to see the heading stay in place.</p></div>
+Pin a label to the preview viewport | .demo { position: fixed; bottom: 1rem; right: 1rem; } | fixed bottom-4 right-4
+Put an earlier item on top | .demo { display: grid; } .demo > * { grid-area: 1 / 1; width: fit-content; } .demo > :first-child { z-index: 2; margin: .5rem; } | grid [&>*]:[grid-area:1/1] [&>*]:w-fit [&>:first-child]:z-2 [&>:first-child]:m-2 | items
+Create an isolated stacking context | .demo { isolation: isolate; position: relative; } .demo .tile { position: relative; z-index: -1; } | isolate relative [&_.tile]:relative [&_.tile]:-z-10 | <div @>Outer <span class="tile">Isolated child</span></div>
+Offset a relatively positioned item | .demo { position: relative; left: 1rem; top: .5rem; width: fit-content; } | relative left-4 top-2 w-fit
+Layer two items with grid | .demo { display: grid; } .demo > * { grid-area: 1 / 1; } .demo > :last-child { justify-self: end; } | grid [&>*]:[grid-area:1/1] [&>:last-child]:justify-self-end | <div @><span class="tile">Cover</span><span class="tile">Badge</span></div>
+Float a label alongside copy | .demo .tile { float: left; margin-right: .75rem; } | [&_.tile]:float-left [&_.tile]:mr-3 | <div @><span class="tile">Tip</span>Text flows beside the floated label and resumes across the full width below it.</div>
+Clear both floats before the next paragraph | .demo .tile { float: left; } .demo p { clear: both; } | [&_.tile]:float-left [&_p]:clear-both | <div @><span class="tile">Floated label</span><p>Starts below the float.</p></div>
+Contain a float with flow-root | .demo { display: flow-root; } .demo .tile { float: inline-start; } | flow-root [&_.tile]:[float:inline-start] | <div @><span class="tile">Contained float</span></div>
+Remove an item from normal flow with absolute | .demo { position: relative; } .demo .tile { position: absolute; right: 0; bottom: 100%; } | relative [&_.tile]:absolute [&_.tile]:right-0 [&_.tile]:bottom-full | <div style="padding-top:2rem"><div @>Main content<span class="tile">Above</span></div></div>
+[Responsive layout]
+Stack small screens and align large ones | .demo { display: flex; flex-direction: column; gap: .5rem; } @media (min-width: 40rem) { .demo { flex-direction: row; } } | flex flex-col sm:flex-row gap-2 | items
+Increase grid columns at a breakpoint | .demo { display: grid; gap: .5rem; } @media (min-width: 40rem) { .demo { grid-template-columns: repeat(2, minmax(0, 1fr)); } } | grid gap-2 sm:grid-cols-2 | items
+Show a compact label below a breakpoint | @media (min-width: 40rem) { .demo { display: none; } } | sm:hidden | <span @>Compact layout label</span>
+Use a breakpoint range | @media (min-width: 30rem) and (max-width: 48rem) { .demo { outline: 3px solid teal; } } | min-[480px]:max-[769px]:outline-3 min-[480px]:max-[769px]:outline-teal-700
+Scale text fluidly with clamp | .demo { font-size: clamp(1rem, 5vw, 2rem); } | text-[clamp(1rem,5vw,2rem)]
+Apply fluid spacing with a ceiling | .demo { padding: min(6vw, 2rem); } | p-[min(6vw,2rem)]
+Set page width with a viewport gutter | .demo { width: min(65ch, calc(100% - 2rem)); margin-inline: auto; } | w-[min(65ch,calc(100%-2rem))] mx-auto
+Switch presentation in portrait view | @media (orientation: portrait) { .demo { text-align: center; } } | portrait:text-center
+Offer stronger contrast when requested | @media (prefers-contrast: more) { .demo { outline: 3px solid currentColor; } } | contrast-more:outline-3
+Style a printable note | @media print { .demo { border: 1px solid black; background-color: white; color: black; } } | print:border print:border-black print:bg-white print:text-black
+Size content from viewport height | .demo { max-height: 24dvh; overflow: auto; } | max-h-[24dvh] overflow-auto | <div @><p style="height:16rem">This panel is capped at 24% of the preview height.</p></div>
+Respond to the width of a container | .demo { container-type: inline-size; } @container (min-width: 14rem) { .tile { display: inline-block; font-weight: 700; } } | @container | <div @><span class="tile|@min-[14rem]:inline-block @min-[14rem]:font-bold">Bold when the container has room</span></div>
+Scale a label with its container width | .demo { container-type: inline-size; } .tile { font-size: clamp(1rem, 6cqi, 2rem); } | @container [&_.tile]:text-[clamp(1rem,6cqi,2rem)] | <div @><span class="tile">Container units</span></div>
+Use three viewport sizes for gutters | .demo { padding-inline: 1rem; } @media (min-width: 40rem) { .demo { padding-inline: 2rem; } } @media (min-width: 64rem) { .demo { padding-inline: 3rem; } } | px-4 sm:px-8 lg:px-12
+[Colour and backgrounds]
+Set a solid surface colour | .demo { background-color: #134e4a; color: white; } | bg-[#134e4a] text-white
+Tint only the background | .demo { background-color: rgb(20 184 166 / .2); } | bg-[#14b8a6]/20
+Apply transparency to the whole element | .demo { opacity: .55; } | opacity-55
+Set a linear gradient | .demo { background-image: linear-gradient(to right, #dbeafe, #bae6fd); } | bg-linear-to-r from-[#dbeafe] to-[#bae6fd]
+Use a middle gradient stop | .demo { background-image: linear-gradient(to right, #fef3c7, #fff7ed 55%, #fecdd3); } | bg-linear-to-r from-[#fef3c7] via-[#fff7ed] via-55% to-[#fecdd3]
+Draw a radial gradient | .demo { background-image: radial-gradient(circle at center, white, #a5f3fc); } | bg-[radial-gradient(circle_at_center,white,#a5f3fc)]
+Draw a conic gradient | .demo { background-image: conic-gradient(#bae6fd, #ddd6fe, #bae6fd); } | bg-[conic-gradient(#bae6fd,#ddd6fe,#bae6fd)]
+Create repeating diagonal stripes | .demo { background-image: repeating-linear-gradient(45deg,#e0f2fe 0 8px,#f8fafc 8px 16px); } | bg-[repeating-linear-gradient(45deg,#e0f2fe_0_8px,#f8fafc_8px_16px)]
+Clip a gradient to large text | .demo { width: fit-content; background-image: linear-gradient(to right, #7c2d12, #581c87); background-clip: text; color: transparent; font-size: 2rem; font-weight: 800; } | w-fit bg-linear-to-r from-[#7c2d12] to-[#581c87] bg-clip-text text-transparent text-[2rem] font-extrabold
+Choose colours from the system theme | .demo { background: #e0f2fe; color: #0c4a6e; } @media (prefers-color-scheme: dark) { .demo { background: #0c4a6e; color: #e0f2fe; } } | bg-[#e0f2fe] text-[#0c4a6e] dark:bg-[#0c4a6e] dark:text-[#e0f2fe]
+Mix two colours in a perceptual space | .demo { background-color: color-mix(in oklab, skyblue 35%, white); } | [background-color:color-mix(in_oklab,skyblue_35%,white)]
+Use one custom property for coordinated colour | .demo { --accent: #0f766e; color: var(--accent); border: 2px solid var(--accent); } | [--accent:#0f766e] text-(color:--accent) border-2 border-(color:--accent)
+Blend two overlapping shapes | .demo { isolation: isolate; display: flex; } .tile { background: #f9a8d4; mix-blend-mode: multiply; } .tile + .tile { margin-left: -.5rem; background: #7dd3fc; } | isolate flex [&_.tile]:bg-[#f9a8d4] [&_.tile]:mix-blend-multiply [&_.tile+.tile]:-ml-2 [&_.tile+.tile]:bg-[#7dd3fc] | <div @><span class="tile">Pink</span><span class="tile">Blue</span></div>
+Show a background only inside padding | .demo { border: 5px dashed #547089; background-color: #bae6fd; background-clip: padding-box; } | border-[5px] border-dashed border-[#547089] bg-[#bae6fd] bg-clip-padding
+[Borders and effects]
+Round every corner | .demo { border-radius: 1rem; } | rounded-2xl
+Round only the top corners | .demo { border-radius: 1rem 1rem 0 0; } | rounded-t-2xl
+Make a pill-shaped label | .demo { width: fit-content; border-radius: 9999px; padding-inline: 1rem; } | w-fit rounded-full px-4
+Use a dashed border | .demo { border: 2px dashed #64748b; } | border-2 border-dashed border-slate-500
+Accent a logical start border | .demo { border-inline-start: 4px solid #7c3aed; } | border-s-4 border-violet-600
+Create a double border | .demo { border: 5px double #0f766e; } | border-[5px] border-double border-teal-700
+Draw an outline outside the border | .demo { outline: 2px solid #1d4ed8; outline-offset: 3px; } | outline-2 outline-blue-700 outline-offset-3
+Apply an inset box shadow | .demo { box-shadow: inset 0 2px 8px #0f172a40; } | shadow-[inset_0_2px_8px_#0f172a40]
+Stack two box shadows | .demo { box-shadow: 0 2px 3px #0f172a35, 0 10px 20px #0f172a22; } | shadow-[0_2px_3px_#0f172a35,0_10px_20px_#0f172a22]
+Build a ring without changing layout | .demo { box-shadow: 0 0 0 3px #0f766e; } | ring-3 ring-teal-700
+Separate consecutive rows with borders | .demo > * + * { border-top: 1px solid #64748b; } | [&>*+*]:border-t [&>*+*]:border-slate-500 | items
+Limit a drop shadow to the shape | .demo { width: 6rem; height: 4rem; clip-path: polygon(50% 0,100% 100%,0 100%); } .frame { filter: drop-shadow(0 4px 4px #33415570); } | w-24 h-16 [clip-path:polygon(50%_0,100%_100%,0_100%)] | <div class="frame|drop-shadow-[0_4px_4px_#33415570]"><div @ aria-hidden="true"></div></div>
+Build a frosted translucent panel | .demo { background-color: rgb(255 255 255 / .45); backdrop-filter: blur(5px); } | bg-white/45 backdrop-blur-[5px] | <div style="background:repeating-linear-gradient(45deg,#64c3c7 0 6px,#d4eef5 6px 12px);padding:1rem"><div @>Blurred backdrop</div></div>
+Convert a treatment to grayscale | .demo { background-color: #fde68a; filter: grayscale(1); } | bg-amber-200 grayscale
+[Overflow and scrolling]
+Truncate a single line with an ellipsis | .demo { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } | max-w-56 truncate | <div @>A long filename that will not fit in the available space.pdf</div>
+Clamp a paragraph to two lines | .demo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 24ch; } | line-clamp-2 max-w-[24ch] | <p @>A long paragraph is still present in the markup. Only the first two lines fit in this compact card.</p>
+Break an unbroken token anywhere | .demo { overflow-wrap: anywhere; max-width: 12rem; } | wrap-anywhere max-w-48 | <p @>SomeUnusuallyLongUnbrokenDocumentationTitle</p>
+Break words at any character | .demo { word-break: break-all; max-width: 10rem; } | break-all max-w-40 | <p @>This sentence may break inside an ordinary word.</p>
+Preserve newlines and wrap long lines | .demo { white-space: pre-wrap; max-width: 20ch; } | whitespace-pre-wrap max-w-[20ch] | <div @>First line&#10;  Indented line with extra words</div>
+Clip content without a scroll container | .demo { overflow: clip; height: 3rem; } | overflow-clip h-12 | <div @>Line one<br>Line two<br>Line three</div>
+Allow horizontal scrolling only | .demo { overflow-x: auto; max-width: 13rem; white-space: nowrap; } | overflow-x-auto max-w-52 whitespace-nowrap | <div @>Scroll right to read the final words.</div>
+Reserve room for a scrollbar | .demo { overflow-y: auto; scrollbar-gutter: stable; height: 4rem; } | overflow-y-auto [scrollbar-gutter:stable] h-16 | <div @>Reserved gutter<br>Short content</div>
+Stop scroll chaining at a panel edge | .demo { overflow-y: auto; overscroll-behavior: contain; height: 5rem; } | overflow-y-auto overscroll-contain h-20 | <div @><p style="height:12rem">A scrollable panel with contained overscroll.</p></div>
+Snap a horizontal card rail | .demo { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: .5rem; width: 13rem; } .tile { flex: 0 0 90%; scroll-snap-align: start; } | flex overflow-x-auto snap-x snap-mandatory gap-2 w-52 [&_.tile]:flex-[0_0_90%] [&_.tile]:snap-start | items
+Target an anchor with breathing room | .demo { overflow-y: auto; scroll-padding-top: 1rem; height: 6rem; } | overflow-y-auto scroll-pt-4 h-24 | <div @><a href="#end">Jump to end</a><p style="height:8rem">Scrollable content</p><p id="end" style="min-height:5rem">Target with top padding</p></div>
+Give scroll targets an extra margin | .demo { overflow: auto; height: 6rem; } #end { scroll-margin-top: 1rem; } | overflow-auto h-24 [&_#end]:scroll-mt-4 | <div @><a href="#end">Jump to heading</a><p style="height:8rem">Scrollable content</p><p id="end" style="min-height:5rem">Target with top margin</p></div>
+Let the browser hyphenate long words | .demo { hyphens: auto; max-width: 12ch; } | hyphens-auto max-w-[12ch] | <p lang="en" @>Interoperability and internationalization</p>
+Allow a description to expand without clipping | .demo { height: auto; overflow: visible; max-width: 25ch; } | h-auto overflow-visible max-w-[25ch] | <details @><summary>Expand this note</summary><p>The section grows when opened.</p></details>
+[Interaction states]
+Change a button background on hover | .demo:hover { background-color: #99f6e4; } | hover:bg-teal-200 | button
+Give keyboard focus a clear outline | .demo:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; } | focus-visible:outline-3 focus-visible:outline-blue-700 focus-visible:outline-offset-3 | button
+Give an active button press feedback | .demo:active { translate: 0 2px; } | active:translate-y-0.5 | button
+Dim a disabled control | .demo:disabled { opacity: .5; cursor: not-allowed; } | disabled:opacity-50 disabled:cursor-not-allowed | <button @ type="button" disabled>Disabled</button>
+Highlight a field group on focus | .demo:focus-within { background-color: #bfdbfe; } | focus-within:bg-blue-200 | <label @>Project name <input type="text"></label>
+Show a pressed ARIA toggle style | .demo[aria-pressed="true"] { background: #134e4a; color: white; } | aria-pressed:bg-teal-900 aria-pressed:text-white | <button @ type="button" aria-pressed="true">Pinned</button>
+Style a selected item with a data attribute | .demo[data-state="selected"] { border: 2px solid #0f766e; } | data-[state=selected]:border-2 data-[state=selected]:border-teal-700 | <div @ data-state="selected">Selected row</div>
+Change a child when hovering its parent | .demo:hover .tile { background-color: #99f6e4; } | group | <div @>Hover the panel <span class="tile|group-hover:bg-teal-200">Child</span></div>
+Change a label when its input is checked | .demo:checked + label { font-weight: 700; color: #0f766e; } | peer | <input @ type="checkbox" id="flag"><label class="|peer-checked:font-bold peer-checked:text-teal-700" for="flag">Show completed</label>
+Style a container with a checked child | .demo:has(:checked) { background-color: #a7f3d0; } | has-checked:bg-emerald-200 | <label @><input type="checkbox"> Receive updates</label>
+Highlight text selection | .demo::selection { background-color: #fde68a; color: #451a03; } | selection:bg-amber-200 selection:text-amber-950 | <p @>Select a few words in this sentence.</p>
+Change cursor on a resizable handle | .demo { cursor: ew-resize; } | cursor-ew-resize | <span @>Resize handle</span>
+Prevent pointer events on a decorative layer | .demo { pointer-events: none; } | pointer-events-none | <span @ aria-hidden="true">Overlay decoration</span>
+Show which details panel is open | .demo[open] { border-inline-start: 4px solid #0f766e; } | open:border-s-4 open:border-teal-700 | <details @><summary>Show details</summary><p>Open state applies a start border.</p></details>
+[Forms and controls]
+Colour the native checkbox accent | .demo { accent-color: #0f766e; } | accent-teal-700 | <label><input @ type="checkbox" checked> Weekly digest</label>
+Style placeholder text | .demo::placeholder { color: #475569; font-style: italic; } | placeholder:text-slate-600 placeholder:italic | <input @ aria-label="Project" placeholder="Enter project name">
+Make a text cursor easier to see | .demo { caret-color: #be123c; } | caret-rose-700 | <input @ aria-label="Edit title" value="Edit description">
+Highlight a required field | .demo:required { border: 2px solid #1d4ed8; } | required:border-2 required:border-blue-700 | <label>Required name <input @ required></label>
+Highlight invalid input after editing | .demo:user-invalid { border: 2px solid #be123c; } | user-invalid:border-2 user-invalid:border-rose-700 | <label>Email <input @ type="email" required placeholder="Edit, then blur"></label>
+Show a read-only field with a softer colour | .demo:read-only { color: #475569; } | read-only:text-slate-600 | <input @ aria-label="Reference number" value="REF-123" readonly>
+Style the file picker button | .demo::file-selector-button { background-color: #ccfbf1; border: 0; padding: .5rem; margin-right: .5rem; } | file:bg-teal-100 file:border-0 file:p-2 file:mr-2 | <input @ type="file" aria-label="Attachment">
+Let a textarea grow as you type | .demo { field-sizing: content; min-height: 3rem; max-height: 8rem; } | field-sizing-content min-h-12 max-h-32 | <textarea @ aria-label="Growing notes">Keep typing</textarea>
+Use a custom-sized native range control | .demo { width: 12rem; accent-color: #1d4ed8; } | w-48 accent-blue-700 | <label>Volume <input @ type="range" value="70"></label>
+Mark a field that is outside numeric bounds | .demo:out-of-range { outline: 2px solid #be123c; } | out-of-range:outline-2 out-of-range:outline-rose-700 | <label>Quantity, 1–5 <input @ type="number" min="1" max="5" value="8"></label>
+Emphasize a control that has a hint | .demo:placeholder-shown { background-color: #fef3c7; } | placeholder-shown:bg-amber-100 | <input @ aria-label="City" placeholder="Type your city">
+Keep native rendering in forced colours | @media (forced-colors: active) { .demo { forced-color-adjust: auto; border: 2px solid ButtonText; } } | forced-colors:forced-color-adjust-auto forced-colors:[border:2px_solid_ButtonText] | button
+Show dependent fields when a choice is selected | .demo + .details { display: none; } .demo:checked + .details { display: block; } | peer | <label><input @ type="checkbox"> Advanced <span class="details|hidden peer-checked:block">Advanced options are available</span></label>
+Style focus independently of keyboard modality | .demo:focus { background-color: #dbeafe; } | focus:bg-blue-100 | <input @ aria-label="Focus example" value="Click or tab into the field">
+[Transforms and motion]
+Rotate a swatch | .demo { width: fit-content; rotate: -6deg; } | w-fit -rotate-6
+Scale a shape on hover | .demo { width: fit-content; transition: scale .2s; } .demo:hover { scale: 1.08; } | w-fit transition-transform duration-200 hover:scale-108
+Translate along the X axis | .demo { width: fit-content; translate: 1.25rem 0; } | w-fit translate-x-5
+Skew a label | .demo { width: fit-content; transform: skewX(-10deg); } | w-fit -skew-x-10
+Change the origin of rotation | .demo { width: fit-content; transform-origin: left center; rotate: 8deg; } | w-fit origin-left rotate-8
+Rotate a card in perspective | .demo { width: 8rem; transform: perspective(18rem) rotateY(-28deg); } | w-32 transform-[perspective(18rem)_rotateY(-28deg)]
+Hide the back face of a card | .demo .tile { rotate: y 180deg; backface-visibility: hidden; } | [&_.tile]:rotate-y-180 [&_.tile]:backface-hidden | <div @>The rotated child is hidden: <span class="tile">Back face</span></div>
+Transition only text and background colours | .demo { transition: color .3s, background-color .3s; } .demo:hover { color: white; background-color: #134e4a; } | transition-colors duration-300 hover:text-white hover:bg-teal-900 | button
+Use a delayed transition | .demo { transition: background-color .15s .25s; } .demo:hover { background-color: #fef3c7; } | transition-colors duration-150 delay-250 hover:bg-amber-100 | button
+Ease a transition with a custom curve | .demo { transition: translate .4s cubic-bezier(.2,.8,.2,1); } .demo:hover { translate: .5rem 0; } | transition-transform duration-400 ease-[cubic-bezier(.2,.8,.2,1)] hover:translate-x-2 | button
+Animate a loading indicator | @keyframes spin { to { transform: rotate(360deg); } } .demo { display: inline-block; animation: spin 1s linear infinite; } @media (prefers-reduced-motion: reduce) { .demo { animation: none; } } | inline-block motion-safe:animate-spin | <span @ aria-label="Loading">◌</span>
+Pulse a decorative status marker | @keyframes pulse { 50% { opacity: .5; } } .tile { animation: pulse 2s cubic-bezier(.4,0,.6,1) infinite; } @media (prefers-reduced-motion: reduce) { .tile { animation: none; } } | [&_.tile]:motion-safe:animate-pulse | <div @><span class="tile" aria-hidden="true">●</span> Connecting</div>
+Disable a transition for reduced motion | .demo { transition: translate .3s; } .demo:hover { translate: .5rem 0; } @media (prefers-reduced-motion: reduce) { .demo { transition: none; } } | transition-transform duration-300 hover:translate-x-2 motion-reduce:transition-none | button
+Flip artwork horizontally | .demo svg { transform: scaleX(-1); } | [&_svg]:-scale-x-100 | <div @><svg viewBox="0 0 80 20" width="80" height="20" role="img" aria-label="Arrow"><path d="M5 10h65m-12-7 12 7-12 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></div>
+[Selectors and generated content]
+Alternate background colours in a list | .demo > :nth-child(odd) { background-color: #ccfbf1; } | [&>:nth-child(odd)]:bg-teal-100 | items
+Style the first child only | .demo > :first-child { font-weight: 700; } | [&>:first-child]:font-bold | items
+Remove the last row divider | .demo > * { border-bottom: 2px solid #475569; } .demo > :last-child { border-bottom: 0; } | [&>*]:border-b-2 [&>*]:border-slate-600 [&>:last-child]:border-b-0 | items
+Style exactly one child | .demo > :only-child { background-color: #cffafe; } | [&>:only-child]:bg-cyan-100 | <div @><span class="tile">Only child</span></div>
+Show a placeholder for an empty panel | .demo:empty::before { content: "No results"; color: #475569; } | empty:before:content-['No_results'] empty:before:text-slate-600 | <div @></div>
+Add a purely decorative leading mark | .demo::before { content: "◆"; color: #0f766e; margin-inline-end: .5rem; } | before:content-['◆'] before:text-teal-700 before:me-2
+Draw a decorative trailing line | .demo { display: flex; align-items: center; gap: .5rem; } .demo::after { content: ""; height: 1px; flex: 1; background: #64748b; } | flex items-center gap-2 after:content-[''] after:h-px after:flex-1 after:bg-slate-500
+Change the first letter of a paragraph | .demo::first-letter { font-weight: 700; font-size: 2rem; } | first-letter:font-bold first-letter:text-[2rem] | <p @>Every chapter opens with a slightly larger first letter.</p>
+Emphasize the first rendered line | .demo { max-width: 22ch; } .demo::first-line { font-weight: 700; } | max-w-[22ch] first-line:font-bold | <p @>A first-line style follows the line break even when the paragraph wraps differently.</p>
+Colour list markers separately from their text | .demo { list-style-type: square; padding-inline-start: 2rem; } .demo li::marker { color: #0f766e; } | list-[square] ps-8 marker:text-teal-700 | <ul @><li>Plan</li><li>Build</li><li>Verify</li></ul>
+Emphasize the current navigation item | .demo [aria-current="page"] { text-decoration: underline; font-weight: 700; } | [&_[aria-current=page]]:underline [&_[aria-current=page]]:font-bold | <nav @ aria-label="Product"><span>Home</span> · <span aria-current="page">Library</span></nav>
+Style a deep descendant without styling siblings | .demo p strong { color: #9a3412; } | [&_p_strong]:text-orange-800 | <div @><p>Paragraph <strong>emphasis</strong></p><strong>Unstyled sibling</strong></div>
+Give standalone buttons extra padding | .demo > button:not([disabled]) { padding-inline: 1.5rem; } | [&>button:not([disabled])]:px-6 | <div @><button type="button">Enabled</button> <button type="button" disabled>Disabled</button></div>
+Keep grouped selectors at low specificity | :where(.demo p, .demo h3) { color: #0f766e; } | [:where(&)_p]:text-teal-700 [:where(&)_h3]:text-teal-700 | <div @><h3>Heading</h3><p>Text at the same colour</p></div>
+[Media and shapes]
+Crop an image to fill a square | .demo { width: 6rem; height: 6rem; object-fit: cover; } | size-24 object-cover | image
+Fit the entire image inside a square | .demo { width: 6rem; height: 6rem; object-fit: contain; } | size-24 object-contain | image
+Align an image crop to the left edge | .demo { width: 6rem; height: 6rem; object-fit: cover; object-position: left; } | size-24 object-cover object-left | image
+Place an image above adjacent inline text | .demo { width: 5rem; vertical-align: top; } | w-20 align-top | <div>{{image}} <span>Aligned at the top</span></div>
+Fade the edges of a photo | .demo { width: 13rem; mask-image: linear-gradient(to right, transparent, black 25% 75%, transparent); } | w-52 mask-[linear-gradient(to_right,transparent,black_25%_75%,transparent)] | image
+Increase image saturation | .demo { width: 10rem; filter: saturate(1.7); } | w-40 saturate-170 | image
+Warm an image with sepia | .demo { width: 10rem; filter: sepia(.7); } | w-40 sepia-70 | image
+Reduce image contrast | .demo { width: 10rem; filter: contrast(.65); } | w-40 contrast-65 | image
+Clip an image into a circular avatar | .demo { width: 6rem; height: 6rem; object-fit: cover; border-radius: 50%; } | size-24 object-cover rounded-full | image
+Clip a swatch to a diamond | .demo { width: 6rem; height: 6rem; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); } | size-24 [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)] | <div @ aria-hidden="true"></div>
+Set an SVG fill from the text colour | .demo svg { fill: currentColor; } .demo { color: #0f766e; } | text-teal-700 [&_svg]:fill-current | <div @><svg aria-hidden="true" width="64" height="42"><circle cx="20" cy="20" r="16"/></svg> SVG fill follows text</div>
+Set an SVG stroke from the text colour | .demo svg { fill: none; stroke: currentColor; stroke-width: 4; } .demo { color: #6d28d9; } | text-violet-700 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-4 | <div @><svg aria-hidden="true" width="64" height="42"><circle cx="20" cy="20" r="16"/></svg> SVG outline follows text</div>
+Expose colour channels with an invert filter | .demo { width: 10rem; filter: invert(1); } | w-40 invert | image
+Rotate image hues | .demo { width: 10rem; filter: hue-rotate(90deg); } | w-40 hue-rotate-90 | image
+[Document flow and lists]
+Flow text into two columns | .demo { columns: 2; column-gap: 1rem; } | columns-2 gap-4 | prose
+Automatically fit narrow text columns | .demo { columns: 10rem; column-gap: 1rem; } | columns-[10rem] gap-4 | prose
+Add a divider between text columns | .demo { columns: 2; column-rule: 1px solid #64748b; } | columns-2 [column-rule:1px_solid_#64748b] | prose
+Keep each card together in multicolumn flow | .demo { columns: 2; } .demo > * { break-inside: avoid; display: block; } | columns-2 [&>*]:break-inside-avoid [&>*]:block | items
+Force a new text column before a heading | .demo { columns: 2; } .demo h3 { break-before: column; } | columns-2 [&_h3]:break-before-column | <div @><p>First column content.</p><h3>Next column</h3><p>Second column content.</p></div>
+Span a headline across text columns | .demo { columns: 2; } .demo h3 { column-span: all; } | columns-2 [&_h3]:[column-span:all] | <div @><h3>Full-width headline</h3><p>Column content here.</p><p>More column content follows.</p></div>
+Place list markers within the text flow | .demo { list-style: disc inside; padding-inline-start: .75rem; max-width: 20ch; } | list-disc list-inside ps-3 max-w-[20ch] | <ul @><li>A longer list item that wraps.</li><li>Next item</li></ul>
+Use lower Roman numerals for a list | .demo { list-style-type: lower-roman; padding-inline-start: 2rem; } | list-[lower-roman] ps-8 | <ol @><li>Draft</li><li>Review</li><li>Release</li></ol>
+Number a sequence with CSS counters | .demo { counter-reset: step; } .demo p { counter-increment: step; } .demo p::before { content: counter(step) ". "; } | [counter-reset:step] [&_p]:[counter-increment:step] [&_p]:before:content-[counter(step)_'._'] | <div @><p>Plan</p><p>Build</p><p>Review</p></div>
+Align numeric table cells to the end | .demo td:last-child { text-align: end; } .demo td { padding: .25rem .75rem; } | [&_td:last-child]:text-end [&_td]:py-1 [&_td]:px-3 | <table @><caption>Monthly totals</caption><tbody><tr><td>July</td><td>100</td></tr><tr><td>August</td><td>8</td></tr></tbody></table>
+Share a border between table cells | .demo { border-collapse: collapse; } .demo td { border: 1px solid #64748b; padding: .5rem; } | border-collapse [&_td]:border [&_td]:border-slate-500 [&_td]:p-2 | table
+Space separate table borders | .demo { border-collapse: separate; border-spacing: .5rem; } .demo td { border: 1px solid #64748b; padding: .5rem; } | border-separate border-spacing-2 [&_td]:border [&_td]:border-slate-500 [&_td]:p-2 | table
+Let columns size from the declared table width | .demo { width: 100%; table-layout: fixed; } .demo td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } | w-full table-fixed [&_td]:truncate | <table @><caption>Fixed layout</caption><tbody><tr><td>Short</td><td>An intentionally long table cell that can truncate at narrow widths</td></tr></tbody></table>
+Keep a caption below its table | .demo { caption-side: bottom; } .demo td { padding: .5rem; } | caption-bottom [&_td]:p-2 | table
+[Accessibility and international layouts]
+Visually hide an accessible label | .demo { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; } | sr-only | <label><span @>Search articles</span><input type="search" placeholder="Search"></label>
+Reveal a skip link on keyboard focus | .demo:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; } | sr-only focus:not-sr-only | <div><a @ href="#main">Skip to content</a><p id="main" tabindex="-1">Tab into the preview to reveal the link.</p></div>
+Keep an invisible spacer in the layout | .demo .tile:nth-child(2) { visibility: hidden; } | [&_.tile:nth-child(2)]:invisible | items
+Remove a spacer from the layout entirely | .demo .tile:nth-child(2) { display: none; } | [&_.tile:nth-child(2)]:hidden | items
+Keep status information visible without colour | .demo { border-inline-start: .25rem solid currentColor; font-weight: 700; } | border-s-4 border-current font-bold | <p @><span aria-hidden="true">✓</span> Completed</p>
+Increase a button hit area with padding | .demo { min-width: 44px; min-height: 44px; } | min-w-[44px] min-h-[44px] | <button @ type="button" aria-label="Close">×</button>
+Expose bidi-safe user content | .demo bdi { unicode-bidi: isolate; } | [&_bdi]:[unicode-bidi:isolate] | <p @>User <bdi>علي</bdi>: 12 updates</p>
+Stack vertical writing lines right to left | .demo { writing-mode: vertical-rl; min-height: 7rem; } | [writing-mode:vertical-rl] min-h-28 | <div @ lang="ja">縦書きの例</div>
+Keep glyphs upright in vertical writing | .demo { writing-mode: vertical-rl; text-orientation: upright; } | [writing-mode:vertical-rl] [text-orientation:upright] | <div @>ABC</div>
+Use two-line spacing with logical margins | .demo > * + * { margin-block-start: .75rem; } | [&>*+*]:[margin-block-start:.75rem] | <div @><div class="tile">First line</div><div class="tile">Second line</div></div>
+Mirror a directional icon in right-to-left content | .demo:dir(rtl) .tile { display: inline-block; transform: scaleX(-1); } | rtl:[&_.tile]:inline-block rtl:[&_.tile]:-scale-x-100 | <div dir="rtl" @>التالي <span class="tile" aria-hidden="true">→</span></div>
+Always allow selection of a reference code | .demo { user-select: all; } | select-all | <code @>ORDER-2026-014</code>
+Allow an inner panel to scroll even with keyboard focus | .demo { max-height: 6rem; overflow-y: auto; } .demo:focus-visible { outline: 2px solid #1d4ed8; } | max-h-24 overflow-y-auto focus-visible:outline-2 focus-visible:outline-blue-700 | <div @ tabindex="0" role="region" aria-label="Release notes"><p style="height:10rem">Focus this region and use Page Down or the arrow keys.</p></div>
+Make the thicker text visible on dark and light backgrounds | .demo { color: #0f172a; background: #f1f5f9; font-weight: 700; } @media (prefers-color-scheme: dark) { .demo { color: #f8fafc; background: #0f172a; } } | text-slate-900 bg-slate-100 font-bold dark:text-slate-50 dark:bg-slate-900 | <p @>High-contrast status label</p>

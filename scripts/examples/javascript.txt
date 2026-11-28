@@ -1,0 +1,110 @@
+[Array methods]
+Find the first matching index :: console.log(['draft', 'ready', 'ready'].findIndex(status => status === 'ready'));
+Find the last matching item :: console.log([7, 14, 21, 22].findLast(n => n % 7 === 0));
+Replace an array item immutably :: const original = ['draft', 'review']; console.log(original.with(-1, 'published'), original);
+Splice a copy of an array :: const queue = ['a', 'b', 'd']; console.log(queue.toSpliced(2, 0, 'c'), queue);
+Reverse an array without mutation :: const items = ['oldest', 'newest']; console.log(items.toReversed(), items);
+Sort a copy by a field :: const items = [{name:'Gamma', rank:3}, {name:'Alpha', rank:1}]; console.log(items.toSorted((a,b) => a.rank - b.rank));
+Check every item against a rule :: console.log([17, 22, 30].every(age => age >= 18));
+Check whether any item matches :: console.log(['queued', 'failed', 'done'].some(status => status === 'failed'));
+Flatten zero or more results per item :: console.log(['a,b', '', 'c'].flatMap(line => line ? line.split(',') : []));
+Detect holes versus undefined values :: const values = [, undefined]; console.log(0 in values, 1 in values);
+[Modern objects]
+Group into a prototype-free object :: const labels = Object.groupBy(['constructor', 'draft', 'constructor'], key => key); console.log(Object.getPrototypeOf(labels) === null, labels.constructor);
+Read safely through a missing object :: const response = {user: null}; console.log(response.user?.profile?.name ?? 'Guest');
+Keep false and zero with nullish defaults :: console.log([false, 0, null].map(value => value ?? 'missing'));
+Assign a value only when missing :: const settings = {volume:0}; settings.volume ??= 50; settings.theme ??= 'light'; console.log(settings);
+Make a property non-enumerable :: const record = {name:'Ada'}; Object.defineProperty(record, 'internalId', {value:7}); console.log(Object.keys(record), record.internalId);
+Read all own keys including symbols :: const key = Symbol('version'); console.log(Reflect.ownKeys({title:'Notes', [key]:2}));
+Store a derived getter on an object :: const cart = {quantity:3, price:4, get total(){ return this.quantity * this.price; }}; console.log(cart.total);
+Rename nested destructured fields :: const {profile:{name:displayName}} = {profile:{name:'Ada'}}; console.log(displayName);
+Create a dictionary without a prototype :: const labels = Object.create(null); labels.constructor = 'example'; console.log(Object.getPrototypeOf(labels), labels.constructor);
+Swap variables with destructuring :: let primary = 'light', secondary = 'dark'; [primary, secondary] = [secondary, primary]; console.log(primary, secondary);
+[Internationalization]
+Count user-visible graphemes :: const segmenter = new Intl.Segmenter('en', {granularity:'grapheme'}); console.log([...segmenter.segment('e\u0301👩‍💻')].length);
+Split a sentence into words :: const words = new Intl.Segmenter('en', {granularity:'word'}); console.log([...words.segment('Hello, world!')].filter(part => part.isWordLike).map(part => part.segment));
+Format a list for display :: console.log(new Intl.ListFormat('en-US', {type:'conjunction'}).format(['HTML', 'CSS', 'JavaScript']));
+Format relative calendar time :: console.log(new Intl.RelativeTimeFormat('en-US', {numeric:'auto'}).format(-1, 'day'));
+Label language codes :: console.log(new Intl.DisplayNames('en', {type:'language'}).of('fr-CA'));
+Select a plural category :: const rules = new Intl.PluralRules('en'); console.log([0, 1, 2].map(count => rules.select(count)));
+Format an ordinal in English :: const suffix = {one:'st', two:'nd', few:'rd', other:'th'}; const rules = new Intl.PluralRules('en', {type:'ordinal'}); console.log([1, 2, 11, 23].map(n => n + suffix[rules.select(n)]));
+Format compact numbers :: console.log(new Intl.NumberFormat('en-US', {notation:'compact'}).format(1250000));
+Format a date range :: const fmt = new Intl.DateTimeFormat('en-US', {dateStyle:'medium', timeZone:'UTC'}); console.log(fmt.formatRange(new Date('2026-01-10'), new Date('2026-01-12')));
+Apply locale-sensitive uppercasing :: console.log('istanbul'.toLocaleUpperCase('tr'));
+[Classes and protocols]
+Define a private counter field :: class Counter { #count = 0; increment(){ return ++this.#count; } } const count = new Counter(); console.log(count.increment(), count.increment());
+Build an instance with a static factory :: class Point { constructor(x,y){ Object.assign(this,{x,y}); } static origin(){ return new Point(0,0); } } console.log(Point.origin());
+Call the parent method from a subclass :: class Label { text(){ return 'draft'; } } class TaggedLabel extends Label { text(){ return '[' + super.text() + ']'; } } console.log(new TaggedLabel().text());
+Make a class iterable :: class Pair { constructor(left,right){ Object.assign(this,{left,right}); } *[Symbol.iterator](){ yield this.left; yield this.right; } } console.log([...new Pair('x','y')]);
+Customize JSON serialization :: class User { constructor(name, internalId){ Object.assign(this,{name,internalId}); } toJSON(){ return {name:this.name}; } } console.log(JSON.stringify(new User('Ada',7)));
+Preserve an error cause :: const error = new Error('Could not load settings', {cause:new SyntaxError('Invalid JSON')}); console.log(error.cause.name);
+Collect multiple errors :: const errors = new AggregateError([new Error('first'), new Error('second')], 'Batch failed'); console.log(errors.errors.map(error => error.message));
+Identify a branded instance with instanceof :: class Invoice {} const value = new Invoice(); console.log(value instanceof Invoice, {} instanceof Invoice);
+Validate assignment with a setter :: class Volume { #level = 0; set level(value){ if(value < 0 || value > 100) throw new RangeError('Expected 0–100'); this.#level = value; } get level(){ return this.#level; } } const audio = new Volume(); audio.level = 40; console.log(audio.level);
+Initialize static data in a block :: class Status { static labels; static { this.labels = new Map([[200,'OK'], [404,'Not found']]); } } console.log(Status.labels.get(404));
+[Iterators and generators]
+Yield values from several sources :: function* combine(){ yield* [1,2]; yield* [3,4]; } console.log([...combine()]);
+Stop a generator and run cleanup :: function* items(){ try { yield 1; yield 2; } finally { console.log('closed'); } } for (const value of items()) { console.log(value); break; }
+Send a value into a generator :: function* prompt(){ const name = yield 'Name?'; return 'Hello ' + name; } const conversation = prompt(); console.log(conversation.next().value, conversation.next('Ada').value);
+Take a finite prefix from an endless iterator :: function* ids(){ for(let id=1;;id++) yield id; } console.log(ids().take(4).toArray());
+Filter lazily with iterator helpers :: console.log([1,2,3,4].values().filter(n => n % 2 === 0).map(n => n * 10).toArray());
+Skip the first iterator items :: console.log(['header','a','b'].values().drop(1).toArray());
+Find a match in an iterator :: const iterator = [3,6,9,12].values(); console.log(iterator.find(n => n > 6));
+Iterate Unicode safely with for-of :: for (const char of 'A😀') console.log(char);
+Combine nested iterators with flatMap :: console.log(['ab','cd'].values().flatMap(word => word[Symbol.iterator]()).toArray());
+Convert a synchronous iterable of promises to values :: console.log(await Array.fromAsync([Promise.resolve(1), Promise.resolve(2)], value => value * 3));
+[Node and testing]
+Assert structural equality :: import assert from 'node:assert/strict'; assert.deepEqual({tags:['js']}, {tags:['js']}); console.log('Objects match');
+Assert a rejected promise :: import assert from 'node:assert/strict'; await assert.rejects(async () => { throw new TypeError('Invalid input'); }, TypeError); console.log('Rejection matched');
+Parse command-line options :: import {parseArgs} from 'node:util'; const {values} = parseArgs({args:['--format','json','--quiet'], options:{format:{type:'string'}, quiet:{type:'boolean'}}}); console.log(values);
+Build an OS-independent path :: import path from 'node:path'; console.log(path.join('reports', '2026', 'summary.json'));
+Read a filename extension :: import path from 'node:path'; console.log(path.extname('archive.tar.gz'), path.extname('.gitignore'));
+Write and read a temporary file :: import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises'; import {tmpdir} from 'node:os'; import {join} from 'node:path'; const dir = await mkdtemp(join(tmpdir(), 'helpers-')); try { const file = join(dir,'log.txt'); await writeFile(file,'Hello'); console.log(await readFile(file,'utf8')); } finally { await rm(dir,{recursive:true,force:true}); }
+Encode bytes as base64url :: import {Buffer} from 'node:buffer'; const token = Buffer.from([251,255]).toString('base64url'); console.log(token,[...Buffer.from(token,'base64url')]);
+Bridge a callback to a promise :: import {promisify} from 'node:util'; const double = promisify((n, done) => done(null,n * 2)); console.log(await double(6));
+Listen to one Node event :: import {EventEmitter, once} from 'node:events'; const emitter = new EventEmitter(); const ready = once(emitter,'ready'); emitter.emit('ready',42); console.log(await ready);
+Inspect circular structures :: import {inspect} from 'node:util'; const item = {name:'root'}; item.self = item; console.log(inspect(item,{colors:false}));
+[Streams and asynchronous work]
+Transform a Web Stream :: const input = new ReadableStream({start(controller){ controller.enqueue('hello'); controller.close(); }}); const upper = new TransformStream({transform(value,controller){ controller.enqueue(value.toUpperCase()); }}); console.log(await Array.fromAsync(input.pipeThrough(upper)));
+Decode UTF-8 split across byte chunks :: const bytes = new TextEncoder().encode('é'); const decoder = new TextDecoder(); console.log(decoder.decode(bytes.slice(0,1),{stream:true}) + decoder.decode(bytes.slice(1)));
+Read a byte range from a Blob :: const blob = new Blob(['header:message']); const range = blob.slice(7,14,'text/plain'); console.log(range.type, await range.text());
+Drain a Node readable stream :: import {Readable} from 'node:stream'; import {text} from 'node:stream/consumers'; console.log(await text(Readable.from(['one','two'])));
+Pass stream chunks through a pipeline :: import {Readable, Writable} from 'node:stream'; import {pipeline} from 'node:stream/promises'; const chunks = []; await pipeline(Readable.from(['a','b']), new Writable({write(chunk,_,done){ chunks.push(chunk.toString()); done(); }})); console.log(chunks);
+Combine abort signals :: const local = new AbortController(), global = new AbortController(); const signal = AbortSignal.any([local.signal,global.signal]); global.abort('Shutdown'); console.log(signal.reason);
+Resolve a promise through an external callback :: const {promise,resolve} = Promise.withResolvers(); queueMicrotask(() => resolve('ready')); console.log(await promise);
+Schedule a microtask after synchronous work :: const steps = []; queueMicrotask(() => steps.push('microtask')); steps.push('synchronous'); await Promise.resolve(); console.log(steps);
+Cancel a promise-based Node timer :: import {setTimeout} from 'node:timers/promises'; const controller = new AbortController(); const timer = setTimeout(1000,'done',{signal:controller.signal}); controller.abort(); try { await timer; } catch (error) { console.log(error.name); }
+Flush asynchronous cleanup before returning :: async function work(){ try { return 'result'; } finally { await Promise.resolve(); console.log('cleanup'); } } console.log(await work());
+[Data interchange]
+Select JSON fields with a replacer list :: console.log(JSON.stringify({id:7,name:'Ada',internal:true}, ['id','name'], 2));
+Rehydrate dates in a JSON reviver :: const result = JSON.parse('{"createdAt":"2026-01-01T00:00:00Z"}', (key,value) => key === 'createdAt' ? new Date(value) : value); console.log(result.createdAt.getUTCFullYear());
+Read newline-delimited JSON :: const lines = '{"id":1}\n\n{"id":2}'; console.log(lines.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line).id));
+Serialize a map as entries :: const source = new Map([[1,'one'],[2,'two']]); const restored = new Map(JSON.parse(JSON.stringify([...source]))); console.log(restored.get(2));
+Read an internationalized hostname :: const url = new URL('https://café.example/menu'); console.log(url.hostname, url.pathname);
+Canonicalize query parameters by key :: const params = new URLSearchParams('z=last&a=first&a=second'); params.sort(); console.log(params.toString());
+Replace duplicate fields in FormData :: const form = new FormData(); form.append('tag','css'); form.append('tag','js'); form.set('tag','python'); console.log([...form.entries()]);
+Convert a byte array to hexadecimal :: const bytes = Uint8Array.of(0, 15, 255); console.log(Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''));
+Parse hexadecimal into raw bytes :: const hex = '00a3ff'; if (!/^(?:[0-9a-f]{2})*$/i.test(hex)) throw new TypeError('Invalid hex'); console.log([...Uint8Array.from(hex.match(/../g) ?? [], byte => Number.parseInt(byte, 16))]);
+Read a signed integer with explicit endianness :: const bytes = Uint8Array.of(254,255); console.log(new DataView(bytes.buffer).getInt16(0,true));
+[Algorithms and collections]
+Build a prefix sum :: const totals = [0]; for (const amount of [5,3,8,2]) totals.push(totals.at(-1) + amount); console.log(totals[4] - totals[1]);
+Merge overlapping intervals :: const intervals = [[1,3],[2,5],[8,10]]; const merged = []; for (const [start,end] of intervals.toSorted((a,b) => a[0]-b[0])) { const previous = merged.at(-1); if (previous && start <= previous[1]) previous[1] = Math.max(previous[1],end); else merged.push([start,end]); } console.log(merged);
+Convert a spreadsheet column to its number :: const number = [...'AA'].reduce((total, letter) => total * 26 + letter.charCodeAt(0) - 64, 0); console.log(number);
+Convert a number to another radix :: console.log((255).toString(16), Number.parseInt('ff',16));
+Find the first boundary in a sorted array :: const values = [1,3,3,7]; const target = 3; let low = 0, high = values.length; while(low < high){ const mid = Math.floor((low+high)/2); if(values[mid] < target) low = mid+1; else high = mid; } console.log(low);
+Find items exclusive to either set :: console.log([...new Set(['red','blue']).symmetricDifference(new Set(['blue','green']))]);
+Check that two sets have no common elements :: console.log(new Set(['read']).isDisjointFrom(new Set(['write', 'admin'])));
+Track metadata with weak object keys :: const task = {id:1}; const metadata = new WeakMap([[task,{attempts:2}]]); console.log(metadata.get(task).attempts);
+Group by object identity :: const team = {name:'Platform'}; const members = [{team,name:'Ada'},{team,name:'Grace'}]; console.log(Map.groupBy(members, member => member.team).get(team).map(member => member.name));
+Deduplicate records by ID while keeping the latest :: const rows = [{id:1,version:1},{id:2,version:1},{id:1,version:2}]; console.log([...new Map(rows.map(row => [row.id,row])).values()]);
+[Practical transformations]
+Round a number toward zero :: console.log(Math.trunc(-2.9), Math.floor(-2.9));
+Check whether an integer is safe to represent :: console.log(Number.isSafeInteger(2 ** 53 - 1), Number.isSafeInteger(2 ** 53));
+Sum distances with a Euclidean norm :: console.log(Math.hypot(3,4));
+Separate a path segment from its query :: const [pathname,query = ''] = '/search?q=css'.split(/\?(.*)/s); console.log(pathname,query);
+Validate a whole integer string before parsing :: const parse = text => /^[+-]?\d+$/.test(text) && Number.isSafeInteger(Number(text)) ? Number(text) : null; console.log(['-12','12px','9007199254740993'].map(parse));
+Read an object with a Symbol key :: const status = Symbol('status'); const task = {[status]:'running'}; console.log(task[status], Object.keys(task));
+Escape a literal regular-expression fragment :: const text = 'v1.2'; const pattern = new RegExp('^' + RegExp.escape(text) + '$'); console.log(pattern.test('v1.2'), pattern.test('v1x2'));
+Trim indentation from a template literal :: const sample = '\n    one\n      two\n'; const lines = sample.trimEnd().split('\n').slice(1); const indent = Math.min(...lines.filter(line => line.trim()).map(line => line.match(/^ */)[0].length)); console.log(lines.map(line => line.slice(indent)).join('\n'));
+Decode JSON with a fallback for malformed input :: const read = (text,fallback) => { try { return JSON.parse(text); } catch (error) { if (!(error instanceof SyntaxError)) throw error; return fallback; } }; console.log(read('{bad',{}),read('{"id":7}',{}));
+Create accessible initials from names :: const initials = name => name.trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word => Array.from(word)[0].toUpperCase()).join(''); console.log(initials('Ada Lovelace'), initials(' Émilie '));

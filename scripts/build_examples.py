@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,subprocess,tempfile
+import json,re,subprocess,sys
 entries=[]
 def group(language,category,rows):
  for line in rows.strip().splitlines():
@@ -306,10 +306,38 @@ Query an in-memory SQLite database :: import sqlite3\nwith sqlite3.connect(':mem
 Hash bytes with SHA-256 :: import hashlib\nprint(hashlib.sha256(b'hello').hexdigest())
 Build a URL query string :: from urllib.parse import urlencode\nprint(urlencode({'q':'hello world','page':2}))
 ''')
-assert sum(e['language']=='JavaScript' for e in entries)==100
-assert sum(e['language']=='Python' for e in entries)==150
+def add_examples(language, filename):
+ path = Path(__file__).parent / 'examples' / filename
+ start = len(entries)
+ for line in path.read_text().splitlines():
+  if line.startswith('['):
+   category = line[1:-1]
+   continue
+  title, code = line.split(' :: ', 1)
+  if language == 'Python':
+   code = re.sub(r'(?<!\\)\\n', '\n', code).replace(r'\\n', r'\n')
+  entries.append(dict(
+   id=f'{language.lower()}-{len(entries)+1}', language=language,
+   category=category, title=title, description=f'{title} in {language}.',
+   code=code, source=str(path.relative_to(Path.cwd())) if path.is_absolute() else str(path),
+  ))
+ assert len(entries) - start == 100, filename
+
+add_examples('JavaScript', 'javascript.txt')
+add_examples('Python', 'python.txt')
+assert sum(e['language']=='JavaScript' for e in entries)==200
+assert sum(e['language']=='Python' for e in entries)==250
+javascript = [entry for entry in entries if entry['language'] == 'JavaScript']
+formatted = json.loads(subprocess.check_output(
+ ['node', 'scripts/format_javascript.mjs'],
+ input=json.dumps([entry['code'] for entry in javascript]),
+ text=True,
+))
+for entry, code in zip(javascript, formatted, strict=True):
+ entry['code'] = code
+
 for entry in entries:
- command=['node','--input-type=module','-e',entry['code']] if entry['language']=='JavaScript' else ['python','-c',entry['code']]
+ command=['node','--input-type=module','-e',entry['code']] if entry['language']=='JavaScript' else [sys.executable,'-c',entry['code']]
  result=subprocess.run(command,capture_output=True,text=True,timeout=5)
  if result.returncode:raise RuntimeError(entry['title']+'\n'+result.stderr)
  entry['output']=result.stdout.strip()
@@ -318,6 +346,15 @@ originals=[]
 for path in sorted(Path('src/_db').rglob('code_*.txt')):
  category='Original archive'
  title=path.parent.name.replace('_',' ').title()+' · '+path.stem.replace('_',' ')
- originals.append(dict(id='original-'+str(len(originals)+1),language='JavaScript',category=category,title=title,description='Preserved from the original JavaScript Field Guide. Some entries are React fragments that require the surrounding component.',code=path.read_text(),output='',source=str(path),legacy=True))
-Path('src/examples.json').write_text(json.dumps(entries+originals,indent=2,ensure_ascii=False)+'\n')
-print(f'Validated {len(entries)} new runnable examples; preserved {len(originals)} original snippets.')
+ originals.append(dict(id='original-'+str(len(originals)+1),language='JavaScript',category=category,title=title,description='Preserved from the original JavaScript Field Guide. Some entries are React fragments that require the surrounding component.',code=path.read_text()+'\n',output='',source=str(path),legacy=True))
+styles = json.loads(subprocess.check_output(['node', 'scripts/build_styles.mjs'], text=True))
+for language in ('CSS', 'Tailwind CSS'):
+ assert sum(entry['language'] == language for entry in styles) == 200 + len(originals)
+for language in ('JavaScript', 'Python', 'CSS', 'Tailwind CSS'):
+ titles = [entry['title'].casefold() for entry in entries + styles if entry['language'] == language]
+ assert len(titles) == len(set(titles)), f'Duplicate titles in {language}'
+previews = {entry['id']: entry.pop('preview') for entry in styles}
+Path('src/style-previews.json').write_text(json.dumps(previews, indent=2, ensure_ascii=False)+'\n')
+Path('src/examples.json').write_text(json.dumps(entries+originals+styles,indent=2,ensure_ascii=False)+'\n')
+print(f'Compiled {len(styles)} CSS and Tailwind CSS examples.')
+print(f'Validated {len(entries)} runnable examples; preserved {len(originals)} original snippets.')
