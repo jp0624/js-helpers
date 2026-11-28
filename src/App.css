@@ -126,3 +126,67 @@ header nav a:hover, footer a:hover { color:var(--accent); }
 @media(max-width:700px) {
   .parallax-panel::before { background:linear-gradient(90deg,#100b08f7,#100b08af 67%,#100b0855); }
 }
+
+.hero-carousel { padding-bottom: max(76px, 6vw); }
+.hero-carousel::before { content: none; }
+.hero-slides, .hero-slide {
+  position: absolute;
+  inset: 0;
+}
+.hero-slides {
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-slide {
+  isolation: isolate;
+  opacity: 0;
+  transition: opacity 1400ms ease-in-out;
+}
+.hero-slide[data-active=true] { opacity: 1; }
+.hero-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #100b08fa, #100b08d9 35%, #100b083d 75%, transparent),
+    linear-gradient(0deg, #100b08d9, transparent 36%);
+}
+.hero-controls {
+  position: absolute;
+  bottom: clamp(12px, 2.5vw, 28px);
+  right: clamp(14px, 3vw, 36px);
+  display: flex;
+  align-items: center;
+  border: 1px solid #a46c50;
+  border-radius: 100px;
+  padding: 2px 7px;
+  background: #160f0de8;
+  color: #fff1e7;
+}
+.hero-dot, .hero-playback {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.hero-dot { width: 29px; height: 32px; }
+.hero-dot::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 100px;
+  background: #d3aea0;
+  transition: width 200ms ease, background-color 200ms ease;
+}
+.hero-dot[aria-pressed=true]::before { width: 19px; background: #ffb98e; }
+.hero-playback { width: 32px; height: 32px; margin-left: 3px; border-left: 1px solid #a46c50; border-radius: 0; }
+.hero-dot:hover,.hero-playback:hover { color: #ffb98e; }
+.hero-controls button:focus-visible { outline-color: #ffb98e; outline-offset: 1px; }
+@media (max-width: 700px) {
+  .hero-slide::after { background: linear-gradient(90deg,#100b08f5,#100b08ac 68%,#100b085e), linear-gradient(0deg,#100b08db,transparent 43%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,.hero-dot::before { transition: none; }
+}

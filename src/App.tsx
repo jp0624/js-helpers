@@ -21,9 +21,70 @@ function ThemeIcon({ dark }: { dark: boolean }) {
  </svg>;
 }
 
-function Artwork({ name, priority = false }: { name: string; priority?: boolean }) {
- return <img className="parallax-art" src={'/images/' + name + '.webp'} srcSet={'/images/' + name + '-small.webp 768w, /images/' + name + '.webp 1536w'} sizes="100vw" width={1536} height={1024} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} decoding="async" alt="" />;
+function Artwork({ name, priority = false, onLoad }: { name: string; priority?: boolean; onLoad?: () => void }) {
+ return <img className="parallax-art" src={'/images/' + name + '.webp'} srcSet={'/images/' + name + '-small.webp 768w, /images/' + name + '.webp 1536w'} sizes="100vw" width={1536} height={1024} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} decoding="async" alt="" onLoad={onLoad} />;
 }
+const heroSlides = [
+ 'copper-ribbon',
+ 'copper-rings',
+ 'copper-filaments',
+ 'copper-prism',
+ 'copper-rails',
+ 'copper-discs',
+];
+
+function Hero() {
+ const [active, setActive] = useState(0);
+ const [target, setTarget] = useState(0);
+ const [ready, setReady] = useState(() => new Set<number>());
+ const [playing, setPlaying] = useState(true);
+ const [visible, setVisible] = useState(() => !document.hidden);
+ const [requested, setRequested] = useState(() => new Set([0, 1]));
+
+ useEffect(() => {
+  const syncVisibility = () => setVisible(!document.hidden);
+  document.addEventListener('visibilitychange', syncVisibility);
+  return () => {
+   document.removeEventListener('visibilitychange', syncVisibility);
+  };
+ }, []);
+
+ useEffect(() => {
+  if (!playing || !visible || active !== target) return;
+  const timer = window.setTimeout(() => showSlide((active + 1) % heroSlides.length), 7000);
+  return () => window.clearTimeout(timer);
+ }, [active, playing, visible, target]);
+
+ useEffect(() => {
+  if (ready.has(target)) setActive(target);
+ }, [target, ready]);
+
+ function showSlide(index: number) {
+  setRequested(current => new Set([...current, index, (index + 1) % heroSlides.length]));
+  setTarget(index);
+ }
+
+ return <section className="hero parallax-panel hero-carousel" aria-labelledby="hero-title">
+  <div className="hero-slides" aria-hidden="true">
+   {heroSlides.map((name, index) => <div key={name} className="hero-slide" data-active={index === active}>
+    {requested.has(index) && <Artwork name={name} priority={index === 0} onLoad={() => setReady(current => current.has(index) ? current : new Set([...current, index]))} />}
+   </div>)}
+  </div>
+  <div className="hero-content">
+   <p className="eyebrow">DEVELOPER REFERENCE</p>
+   <h1 id="hero-title">Practical code.<br/><span>Ready to use.</span></h1>
+   <p className="intro">Search JavaScript, Python, CSS and Tailwind CSS examples. Inspect the output, preview responsive layouts, or download a snippet.</p>
+   <a className="hero-link" href="#library">Explore the library <span aria-hidden="true">↓</span></a>
+  </div>
+  <div className="hero-controls" role="group" aria-label="Hero imagery">
+   {heroSlides.map((name, index) => <button className="hero-dot" key={name} type="button" aria-label={'Show image ' + (index + 1) + ' of ' + heroSlides.length} aria-pressed={index === active} onClick={() => {setPlaying(false);showSlide(index);}} />)}
+   <button className="hero-playback" type="button" onClick={() => setPlaying(current => !current)} aria-label={playing ? 'Pause hero rotation' : 'Play hero rotation'}>
+    <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">{playing ? <path d="M4 3h3v10H4zm5 0h3v10H9z"/> : <path d="M5 2.8 13 8l-8 5.2z"/>}</svg>
+   </button>
+  </div>
+ </section>;
+}
+
 const languageNames = Object.keys(languages) as Language[];
 const archivedCount = examples.filter(example => example.legacy).length;
 export default function App(){
@@ -72,7 +133,7 @@ export default function App(){
   setMessage('Snippet downloaded.');
  }
  return <><header><a className="brand" href="/"><span aria-hidden="true">⌘</span> dev<span className="brand-light">helpers</span></a><nav aria-label="Main"><a href="#library" className="nav-link">The library</a><a href="#reference" className="nav-link">Code reference</a><button className="theme-toggle" onClick={toggle} aria-label={dark ? 'Use light theme' : 'Use dark theme'} title={dark ? 'Use light theme' : 'Use dark theme'}><ThemeIcon dark={dark} /></button></nav></header>
- <main><section className="hero parallax-panel"><Artwork name="copper-ribbon" priority /><div className="hero-content"><p className="eyebrow">DEVELOPER REFERENCE</p><h1>Practical code.<br/><span>Ready to use.</span></h1><p className="intro">Search JavaScript, Python, CSS and Tailwind CSS examples. Inspect the output, preview responsive layouts, or download a snippet.</p><a className="hero-link" href="#library">Explore the library <span aria-hidden="true">↓</span></a></div></section>
+ <main><Hero />
  <section id="library" className="library"><div className="library-head"><div><p className="eyebrow">01 / THE TOOLKIT</p><h2>Find your next building block.</h2></div><div className="language-tabs" role="group" aria-label="Language">{languageNames.map(lang=><button key={lang} aria-pressed={language===lang} onClick={()=>{setLanguage(lang);setCategory('All categories');setMessage('')}}>{languages[lang].short === lang ? lang : <>{languages[lang].short} <span>{lang}</span></>}</button>)}</div></div>
  <div className="filters"><label className="search">⌕ <input aria-label="Search examples" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search a concept, function or keyword…"/></label><label className="category-select"><span className="sr-only">Category</span><select aria-label="Category" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><button className={onlySaved?'chosen':''} aria-pressed={onlySaved} onClick={()=>setOnlySaved(!onlySaved)}>☆ Saved ({saved.length})</button></div>
  <div className="workspace"><aside><div className="result-label">{filtered.length} EXAMPLES <span>{languages[language].runtime}</span></div><div className="results">{filtered.map(e=><button className={active?.id===e.id?'selected':''} key={e.id} onClick={()=>{setSelected(e.id);setMessage('')}} aria-pressed={active?.id===e.id}><span className="category">{e.category}</span><strong>{e.title}</strong><small>{saved.includes(e.id)?'★ Saved':'View example'} →</small></button>)}{!filtered.length&&<p className="empty">No examples match. Try another term or clear your filters.</p>}</div></aside>
