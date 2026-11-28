@@ -1,0 +1,275 @@
+[Projection and filtering]
+Select job names | SELECT name FROM jobs ORDER BY id
+Alias a result column | SELECT name AS job_name FROM jobs ORDER BY id
+Return unique queues | SELECT DISTINCT queue FROM jobs ORDER BY queue
+Filter on one status | SELECT name FROM jobs WHERE status='done'
+Select several statuses | SELECT name,status FROM jobs WHERE status IN ('queued','running')
+Exclude listed queues | SELECT name FROM jobs WHERE queue NOT IN ('assets','reports')
+Filter a duration range | SELECT name,ms FROM jobs WHERE ms BETWEEN 100 AND 500
+Find unmeasured jobs | SELECT name FROM jobs WHERE ms IS NULL
+Combine alternatives with parentheses | SELECT name FROM jobs WHERE queue='build' AND (ms>200 OR ms IS NULL)
+Read the three longest jobs | SELECT name,ms FROM jobs WHERE ms IS NOT NULL ORDER BY ms DESC,id LIMIT 3
+[Text search]
+Match a name prefix | SELECT name FROM jobs WHERE name LIKE 'compile%'
+Match a substring | SELECT name FROM jobs WHERE instr(name,'test')>0
+Match one character | SELECT 'log1' LIKE 'log_' AS matches
+Match a literal underscore | SELECT 'job_1' LIKE 'job!_%' ESCAPE '!' AS matches
+Use a case-sensitive glob | SELECT name FROM jobs WHERE name GLOB 'test*'
+Match a digit with glob | SELECT 'run4' GLOB 'run[0-9]' AS matches
+Find suffix matches | SELECT name FROM jobs WHERE name LIKE '%css'
+Compare text case-insensitively | SELECT name FROM jobs WHERE queue='BUILD' COLLATE NOCASE
+Find the first separator | SELECT instr('build:compile',':') AS separator
+Match a range of initial letters | SELECT name FROM jobs WHERE name GLOB '[a-m]*'
+[Text formatting]
+Uppercase queue labels | SELECT DISTINCT upper(queue) AS queue FROM jobs
+Lowercase a label | SELECT lower('BUILD-Q') AS slug
+Trim surrounding characters | SELECT trim('..release..','.') AS label
+Remove leading zeroes | SELECT ltrim('000157','0') AS ticket
+Remove trailing punctuation | SELECT rtrim('ready!!!','!') AS label
+Extract the last three characters | SELECT name,substr(name,-3) AS suffix FROM jobs
+Replace hyphens with spaces | SELECT replace(name,'-',' ') AS label FROM jobs
+Build a padded job number | SELECT printf('JOB-%04d',id) AS ticket FROM jobs
+Join a queue and job label | SELECT queue || '/' || name AS path FROM jobs
+Count Unicode characters | SELECT length('café') AS characters
+[Numeric expressions]
+Convert milliseconds to seconds | SELECT name,ms/1000.0 AS seconds FROM jobs
+Calculate a remainder | SELECT id,id%3 AS lane FROM jobs
+Find an absolute difference | SELECT name,abs(ms-250) AS distance FROM jobs WHERE ms IS NOT NULL
+Round a decimal ratio | SELECT round(7.0/3,2) AS ratio
+Calculate a percentage with real division | SELECT 100.0*2/8 AS percent
+Avoid a zero divisor | SELECT 4.0/nullif(0,0) AS ratio
+Clamp a value to limits | SELECT min(100,max(0,115)) AS clamped
+Convert text to an integer | SELECT cast('042' AS INTEGER) AS quantity
+Choose a scalar maximum | SELECT max(12,45,9) AS highest
+Round positive counts up to batches | SELECT (23+5-1)/5 AS batches
+[Conditional values]
+Classify a duration | SELECT name,CASE WHEN ms IS NULL THEN 'pending' WHEN ms<250 THEN 'fast' ELSE 'slow' END AS speed FROM jobs
+Translate status codes | SELECT name,CASE status WHEN 'done' THEN 'complete' WHEN 'running' THEN 'active' ELSE 'waiting' END AS label FROM jobs
+Replace null with a default | SELECT name,coalesce(ms,0) AS elapsed FROM jobs
+Convert an empty field to null | SELECT nullif('','') AS missing
+Select the first populated field | SELECT coalesce(NULL,NULL,'fallback') AS value
+Compare nullable values safely | SELECT NULL IS NULL AS equal_nulls
+Check inequality with nulls | SELECT NULL IS NOT 0 AS distinct_values
+Compute a conditional flag | SELECT name,iif(status='done',1,0) AS complete FROM jobs
+Filter by a computed class | WITH scored AS (SELECT name,ms>=300 AS slow FROM jobs) SELECT name FROM scored WHERE slow
+Sort queued jobs first | SELECT name,status FROM jobs ORDER BY CASE status WHEN 'queued' THEN 0 ELSE 1 END,id
+[Aggregate metrics]
+Count all jobs | SELECT count(*) AS jobs FROM jobs
+Count measured durations | SELECT count(ms) AS measured FROM jobs
+Count unique queues | SELECT count(DISTINCT queue) AS queues FROM jobs
+Sum elapsed time | SELECT sum(ms) AS elapsed FROM jobs
+Average completed durations | SELECT round(avg(ms),1) AS mean FROM jobs WHERE status='done'
+Read the minimum and maximum | SELECT min(ms) AS fastest,max(ms) AS slowest FROM jobs
+Measure the duration range | SELECT max(ms)-min(ms) AS spread FROM jobs
+Aggregate an empty selection to zero | SELECT total(ms) AS elapsed FROM jobs WHERE id<0
+Count only queued jobs | SELECT count(*) FILTER (WHERE status='queued') AS waiting FROM jobs
+Calculate completion share | SELECT round(avg(status='done')*100,1) AS done_percent FROM jobs
+[Grouping]
+Count jobs per queue | SELECT queue,count(*) AS jobs FROM jobs GROUP BY queue
+Group by queue and status | SELECT queue,status,count(*) AS jobs FROM jobs GROUP BY queue,status
+Keep groups above a threshold | SELECT queue,count(*) AS jobs FROM jobs GROUP BY queue HAVING count(*)>=2
+Filter before grouping | SELECT queue,avg(ms) AS mean FROM jobs WHERE status='done' GROUP BY queue
+Group by calendar day | SELECT date(created) AS day,count(*) AS jobs FROM jobs GROUP BY day
+Find groups with missing measurements | SELECT queue FROM jobs GROUP BY queue HAVING count(*)>count(ms)
+Find groups with multiple statuses | SELECT queue FROM jobs GROUP BY queue HAVING count(DISTINCT status)>1
+Pivot statuses into counts | SELECT queue,sum(status='done') AS done,sum(status='queued') AS queued FROM jobs GROUP BY queue
+Collect group labels in order | SELECT queue,group_concat(name,', ' ORDER BY id) AS names FROM jobs GROUP BY queue
+Rank queues by total duration | SELECT queue,sum(ms) AS elapsed FROM jobs GROUP BY queue ORDER BY elapsed DESC,queue
+[Sorting and paging]
+Sort by multiple fields | SELECT queue,name FROM jobs ORDER BY queue,name
+Put missing durations last | SELECT name,ms FROM jobs ORDER BY ms NULLS LAST,id
+Return the second page | SELECT id,name FROM jobs ORDER BY id LIMIT 2 OFFSET 2
+Continue from a cursor | SELECT id,name FROM jobs WHERE id>3 ORDER BY id LIMIT 2
+Page through a compound cursor | SELECT queue,id FROM jobs WHERE (queue,id)>('build',2) ORDER BY queue,id LIMIT 3
+Read the latest job | SELECT name,created FROM jobs ORDER BY created DESC,id DESC LIMIT 1
+Sort by the length of a name | SELECT name FROM jobs ORDER BY length(name) DESC,name
+Read the middle measured value | SELECT ms FROM jobs WHERE ms IS NOT NULL ORDER BY ms LIMIT 1 OFFSET (SELECT (count(ms)-1)/2 FROM jobs)
+Sort numeric text as numbers | WITH labels(v) AS (VALUES ('2'),('10'),('1')) SELECT v FROM labels ORDER BY cast(v AS INTEGER)
+Return tied maxima | SELECT name,ms FROM jobs WHERE ms=(SELECT max(ms) FROM jobs)
+[Joins]
+Join queue metadata | SELECT j.name,q.owner FROM jobs j JOIN queues q ON q.name=j.queue
+Preserve queues without work | SELECT q.name,j.name FROM queues q LEFT JOIN jobs j ON j.queue=q.name ORDER BY q.name,j.id
+Count children including zero | SELECT q.name,count(j.id) AS jobs FROM queues q LEFT JOIN jobs j ON j.queue=q.name GROUP BY q.name
+Filter matched children inside ON | SELECT q.name,j.name FROM queues q LEFT JOIN jobs j ON j.queue=q.name AND j.status='queued'
+Find unused queues | SELECT q.name FROM queues q LEFT JOIN jobs j ON j.queue=q.name WHERE j.id IS NULL
+Pair jobs in the same queue | SELECT a.name,b.name FROM jobs a JOIN jobs b ON a.queue=b.queue AND a.id<b.id
+Generate a queue status matrix | WITH states(s) AS (VALUES ('queued'),('done')) SELECT q.name,s FROM queues q CROSS JOIN states
+Use a shared join key | WITH totals AS (SELECT queue AS name,count(*) AS n FROM jobs GROUP BY queue) SELECT name,owner,n FROM queues JOIN totals USING(name)
+Join each job to its predecessor | SELECT j.name,p.name AS previous FROM jobs j LEFT JOIN jobs p ON p.id=j.id-1
+Find queues that share an owner | SELECT a.name,b.name FROM queues a JOIN queues b ON a.owner=b.owner AND a.name<b.name
+[Subqueries]
+Compare to the overall average | SELECT name FROM jobs WHERE ms>(SELECT avg(ms) FROM jobs)
+Compare to each queue average | SELECT j.name FROM jobs j WHERE ms>(SELECT avg(ms) FROM jobs WHERE queue=j.queue)
+Find queues with waiting work | SELECT name FROM queues q WHERE EXISTS (SELECT 1 FROM jobs WHERE queue=q.name AND status='queued')
+Find queues with no completed jobs | SELECT name FROM queues q WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE queue=q.name AND status='done')
+Count jobs in a scalar subquery | SELECT q.name,(SELECT count(*) FROM jobs WHERE queue=q.name) AS depth FROM queues q
+Find each queue's first job | SELECT q.name,(SELECT name FROM jobs WHERE queue=q.name ORDER BY id LIMIT 1) AS first FROM queues q
+Select jobs owned by a team | SELECT name FROM jobs WHERE queue IN (SELECT name FROM queues WHERE owner='platform')
+Average queue totals | SELECT avg(elapsed) AS mean FROM (SELECT sum(ms) AS elapsed FROM jobs GROUP BY queue)
+Find the runner-up distinct duration | SELECT max(ms) AS second FROM jobs WHERE ms<(SELECT max(ms) FROM jobs)
+Filter by a multi-column subquery | SELECT name FROM jobs WHERE (queue,ms) IN (SELECT queue,max(ms) FROM jobs GROUP BY queue)
+[Window functions]
+Number jobs per queue | SELECT name,row_number() OVER(PARTITION BY queue ORDER BY id) AS position FROM jobs
+Rank measured durations with gaps | SELECT name,rank() OVER(ORDER BY ms DESC) AS place FROM jobs WHERE ms IS NOT NULL
+Rank distinct durations without gaps | SELECT name,dense_rank() OVER(ORDER BY ms DESC) AS place FROM jobs WHERE ms IS NOT NULL
+Split a sorted list into quartiles | SELECT name,ntile(4) OVER(ORDER BY ms,id) AS quartile FROM jobs WHERE ms IS NOT NULL
+Calculate percent rank | SELECT name,percent_rank() OVER(ORDER BY ms) AS fraction FROM jobs WHERE ms IS NOT NULL
+Calculate cumulative distribution | SELECT name,cume_dist() OVER(ORDER BY ms) AS fraction FROM jobs WHERE ms IS NOT NULL
+Read the previous duration | SELECT name,lag(ms) OVER(ORDER BY id) AS previous FROM jobs
+Read the next queue | SELECT name,lead(queue) OVER(ORDER BY id) AS next_queue FROM jobs
+Read the first name in each queue | SELECT name,first_value(name) OVER(PARTITION BY queue ORDER BY id) AS first FROM jobs
+Read a partition's final name | SELECT name,last_value(name) OVER(PARTITION BY queue ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last FROM jobs
+[Window frames]
+Calculate a running duration | SELECT id,sum(ms) OVER(ORDER BY id ROWS UNBOUNDED PRECEDING) AS running FROM jobs
+Take a three-job moving average | SELECT id,avg(ms) OVER(ORDER BY id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS moving FROM jobs
+Count remaining jobs | SELECT id,count(*) OVER(ORDER BY id ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) AS remaining FROM jobs
+Count previous jobs only | SELECT id,count(*) OVER(ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS previous FROM jobs
+Compare to a neighbouring job | SELECT id,ms-lag(ms) OVER(ORDER BY id) AS delta FROM jobs
+Compute a queue subtotal alongside rows | SELECT name,sum(ms) OVER(PARTITION BY queue) AS subtotal FROM jobs
+Calculate a share of queue duration | SELECT name,round(100.0*ms/sum(ms) OVER(PARTITION BY queue),1) AS share FROM jobs
+Reuse a window definition | SELECT id,min(ms) OVER w AS low,max(ms) OVER w AS high FROM jobs WINDOW w AS (ORDER BY id ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)
+Exclude the current observation | SELECT id,avg(ms) OVER(ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS other_mean FROM jobs
+Return the first two jobs per queue | WITH numbered AS (SELECT *,row_number() OVER(PARTITION BY queue ORDER BY id) AS n FROM jobs) SELECT queue,name FROM numbered WHERE n<=2
+[Set operations]
+Combine queue names without duplicates | SELECT queue AS name FROM jobs UNION SELECT name FROM queues
+Preserve duplicates across datasets | SELECT queue FROM jobs WHERE id<=2 UNION ALL SELECT queue FROM jobs WHERE id>=5
+Find registered queues with work | SELECT name FROM queues INTERSECT SELECT queue FROM jobs
+Subtract used queues | SELECT name FROM queues EXCEPT SELECT queue FROM jobs
+Compare two literal lists | WITH a(n) AS (VALUES (1),(2)), b(n) AS (VALUES (2),(3)) SELECT n FROM a INTERSECT SELECT n FROM b
+Label the origin of combined rows | SELECT name,'job' AS source FROM jobs UNION ALL SELECT name,'queue' FROM queues
+Sort a combined result | SELECT name FROM jobs UNION ALL SELECT name FROM queues ORDER BY name
+Limit a compound result | SELECT name FROM jobs UNION SELECT name FROM queues ORDER BY name LIMIT 4
+Count a distinct union | SELECT count(*) FROM (SELECT name FROM jobs UNION SELECT name FROM queues)
+Find elements unique to either set | WITH a(n) AS (VALUES (1),(2)),b(n) AS (VALUES (2),(3)),both_sets AS (SELECT n FROM a UNION ALL SELECT n FROM b) SELECT n FROM both_sets GROUP BY n HAVING count(*)=1
+[Calendar operations]
+Extract a date from a timestamp | SELECT name,date(created) AS day FROM jobs
+Extract a timestamp's hour | SELECT name,strftime('%H',created) AS hour FROM jobs
+Find the start of a month | SELECT date('2026-02-17','start of month') AS first_day
+Find the final day of a month | SELECT date('2024-02-01','+1 month','-1 day') AS last_day
+Convert a date to Unix seconds | SELECT unixepoch('2026-01-01') AS seconds
+Convert Unix seconds back to a date | SELECT datetime(86400,'unixepoch') AS timestamp
+Measure days between two dates | SELECT julianday('2026-03-01')-julianday('2026-02-01') AS days
+Find the next Monday | SELECT date('2026-01-02','weekday 1') AS monday
+Apply a fixed timezone offset | SELECT datetime('2026-01-01 10:00','+05:30') AS local_time
+Group by a year-month key | SELECT strftime('%Y-%m',created) AS month,count(*) AS jobs FROM jobs GROUP BY month
+[Recursive queries]
+Generate an integer series | WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<5) SELECT n FROM seq
+Generate a date series | WITH RECURSIVE days(d) AS (VALUES('2026-01-01') UNION ALL SELECT date(d,'+1 day') FROM days WHERE d<'2026-01-05') SELECT d FROM days
+Generate powers of two | WITH RECURSIVE sizes(n) AS (VALUES(1) UNION ALL SELECT n*2 FROM sizes WHERE n<32) SELECT n FROM sizes
+Compute a factorial iteratively | WITH RECURSIVE f(n,v) AS (VALUES(1,1) UNION ALL SELECT n+1,v*(n+1) FROM f WHERE n<5) SELECT v FROM f ORDER BY n DESC LIMIT 1
+Generate Fibonacci terms | WITH RECURSIVE f(i,a,b) AS (VALUES(0,0,1) UNION ALL SELECT i+1,b,a+b FROM f WHERE i<7) SELECT a FROM f
+Count down to zero | WITH RECURSIVE t(n) AS (VALUES(5) UNION ALL SELECT n-1 FROM t WHERE n>0) SELECT n FROM t
+Traverse a small tree | WITH RECURSIVE edges(p,c) AS (VALUES('root','a'),('root','b'),('a','c')), walk(n) AS (VALUES('root') UNION ALL SELECT c FROM edges JOIN walk ON p=n) SELECT n FROM walk
+Build a hierarchy path | WITH RECURSIVE edges(p,c) AS (VALUES('a','b'),('b','c')), walk(n,path) AS (VALUES('a','a') UNION ALL SELECT c,path||'/'||c FROM edges JOIN walk ON p=n) SELECT path FROM walk
+Avoid revisiting graph nodes | WITH RECURSIVE edges(p,c) AS (VALUES(1,2),(2,1)), walk(n) AS (VALUES(1) UNION SELECT c FROM edges JOIN walk ON p=n) SELECT n FROM walk
+Split delimited text into rows | WITH RECURSIVE pieces(word,rest) AS (VALUES('','red,blue,') UNION ALL SELECT substr(rest,1,instr(rest,',')-1),substr(rest,instr(rest,',')+1) FROM pieces WHERE rest<>'') SELECT word FROM pieces WHERE word<>''
+[JSON extraction]
+Read a JSON property | SELECT json_extract('{"name":"api"}','$.name') AS name
+Read a JSON array index | SELECT json_extract('[4,8,12]','$[1]') AS second
+Read the final array entry | SELECT json_extract('[4,8,12]','$[#-1]') AS last
+Check a JSON value type | SELECT json_type('{"done":true}','$.done') AS type
+Count JSON array entries | SELECT json_array_length('[1,2,3]') AS n
+Validate an incoming JSON string | SELECT json_valid('{bad}') AS valid
+Expand an array into rows | SELECT key,value FROM json_each('["one","two"]')
+Walk nested JSON leaves | SELECT fullkey,atom FROM json_tree('{"a":[1,2]}') WHERE atom IS NOT NULL
+Read an unquoted JSON string | SELECT '{"lang":"SQL"}' ->> 'lang' AS language
+Distinguish missing from JSON null | SELECT json_type('{"n":null}','$.n') AS present,json_type('{}','$.n') AS absent
+[JSON construction]
+Construct an object | SELECT json_object('name','build','ready',1) AS payload
+Construct an array | SELECT json_array(1,'build',NULL) AS payload
+Set a JSON field | SELECT json_set('{"n":1}','$.n',2) AS updated
+Insert only missing fields | SELECT json_insert('{"n":1}','$.n',2,'$.x',3) AS updated
+Replace only existing fields | SELECT json_replace('{"n":1}','$.n',2,'$.x',3) AS updated
+Remove an obsolete field | SELECT json_remove('{"old":1,"new":2}','$.old') AS updated
+Append to a JSON array | SELECT json_insert('[1,2]','$[#]',3) AS updated
+Apply a JSON merge patch | SELECT json_patch('{"ui":{"size":12}}','{"ui":{"theme":"dark"}}') AS updated
+Aggregate names as a JSON list | SELECT json_group_array(name ORDER BY id) AS names FROM jobs
+Build an ID-to-name JSON object | SELECT json_group_object(id,name) AS lookup FROM jobs
+[Writing rows]
+Insert a new queue | INSERT INTO queues VALUES('exports','ops'); SELECT * FROM queues WHERE name='exports'
+Insert several queues together | INSERT INTO queues VALUES('one','a'),('two','b'); SELECT name FROM queues WHERE owner IN ('a','b')
+Return an inserted identifier | INSERT INTO jobs(name,queue,status) VALUES('review','build','queued') RETURNING id,name
+Copy rows into a new table | CREATE TABLE done AS SELECT name,ms FROM jobs WHERE status='done'; SELECT * FROM done
+Update one record | UPDATE jobs SET status='running' WHERE id=1 RETURNING id,status
+Add a numeric adjustment | UPDATE jobs SET ms=ms+10 WHERE id=1 RETURNING ms
+Update from a lookup | UPDATE jobs SET name=queues.owner||':'||jobs.name FROM queues WHERE jobs.queue=queues.name AND jobs.id=1 RETURNING name
+Delete completed jobs | DELETE FROM jobs WHERE status='done' RETURNING name
+Archive then remove a record | CREATE TABLE archive AS SELECT * FROM jobs WHERE id=1; DELETE FROM jobs WHERE id=1; SELECT name FROM archive
+Update related rows with a subquery | UPDATE jobs SET status='held' WHERE queue IN (SELECT name FROM queues WHERE owner='platform') RETURNING name,status
+[Constraints and defaults]
+Use a default field value | CREATE TABLE notes(title TEXT DEFAULT 'Draft'); INSERT INTO notes DEFAULT VALUES; SELECT title FROM notes
+Enforce a unique label | CREATE TABLE tags(name TEXT UNIQUE); INSERT OR IGNORE INTO tags VALUES('red'),('red'); SELECT count(*) FROM tags
+Use a composite primary key | CREATE TABLE membership(team TEXT,user TEXT,PRIMARY KEY(team,user)); INSERT INTO membership VALUES('ops','Ada'); SELECT * FROM membership
+Use a checked numeric range | CREATE TABLE rating(n INTEGER CHECK(n BETWEEN 1 AND 5)); INSERT OR IGNORE INTO rating VALUES(0),(4); SELECT n FROM rating
+Require non-null text | CREATE TABLE messages(body TEXT NOT NULL); INSERT OR IGNORE INTO messages VALUES(NULL),('ok'); SELECT * FROM messages
+Create a generated column | CREATE TABLE line(qty INTEGER,price INTEGER,total INTEGER GENERATED ALWAYS AS(qty*price)); INSERT INTO line(qty,price) VALUES(2,7); SELECT total FROM line
+Use a strict table | CREATE TABLE config(id INTEGER PRIMARY KEY,value TEXT) STRICT; INSERT INTO config VALUES(1,'ready'); SELECT typeof(value) FROM config
+Define a case-insensitive unique key | CREATE TABLE tags(name TEXT COLLATE NOCASE UNIQUE); INSERT OR IGNORE INTO tags VALUES('API'),('api'); SELECT name FROM tags
+Enforce a parent-child relationship | PRAGMA foreign_keys=ON; CREATE TABLE links(queue TEXT REFERENCES queues(name)); INSERT INTO links VALUES('build'); SELECT * FROM links
+Cascade a parent deletion | PRAGMA foreign_keys=ON; CREATE TABLE p(id INTEGER PRIMARY KEY); CREATE TABLE c(pid INTEGER REFERENCES p ON DELETE CASCADE); INSERT INTO p VALUES(1); INSERT INTO c VALUES(1); DELETE FROM p WHERE id=1; SELECT count(*) FROM c
+[Upserts and transactions]
+Ignore a duplicate queue | INSERT INTO queues VALUES('build','other') ON CONFLICT(name) DO NOTHING; SELECT owner FROM queues WHERE name='build'
+Update the existing owner | INSERT INTO queues VALUES('build','ops') ON CONFLICT(name) DO UPDATE SET owner=excluded.owner; SELECT owner FROM queues WHERE name='build'
+Upsert only when values differ | INSERT INTO queues VALUES('build','platform') ON CONFLICT(name) DO UPDATE SET owner=excluded.owner WHERE owner<>excluded.owner; SELECT changes() AS updated
+Accumulate an incoming count | CREATE TABLE totals(k TEXT PRIMARY KEY,n INTEGER); INSERT INTO totals VALUES('a',3); INSERT INTO totals VALUES('a',4) ON CONFLICT(k) DO UPDATE SET n=n+excluded.n; SELECT n FROM totals
+Commit a pair of updates | BEGIN; UPDATE jobs SET status='done' WHERE id IN (1,2); COMMIT; SELECT status FROM jobs WHERE id IN (1,2)
+Undo an entire transaction | BEGIN; DELETE FROM jobs; ROLLBACK; SELECT count(*) FROM jobs
+Undo just a savepoint | BEGIN; INSERT INTO queues VALUES('first','ops'); SAVEPOINT extra; INSERT INTO queues VALUES('second','ops'); ROLLBACK TO extra; RELEASE extra; COMMIT; SELECT name FROM queues WHERE owner='ops'
+Read the last inserted row ID | INSERT INTO jobs(name) VALUES('draft'); SELECT last_insert_rowid() AS id
+Check changes from the last write | UPDATE jobs SET status='ready' WHERE queue='build'; SELECT changes() AS n
+Insert a filtered selection | CREATE TABLE slow(name TEXT); INSERT INTO slow SELECT name FROM jobs WHERE ms>=300; SELECT name FROM slow
+[Schema inspection]
+List application tables | SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name
+Inspect a table definition | SELECT sql FROM sqlite_schema WHERE name='jobs'
+Inspect column types | SELECT name,type FROM pragma_table_info('jobs')
+Find primary key columns | SELECT name FROM pragma_table_info('jobs') WHERE pk>0
+Inspect a named index | CREATE INDEX ix ON jobs(queue,status); SELECT seqno,name FROM pragma_index_info('ix')
+List indexes on a table | CREATE INDEX ix ON jobs(queue); SELECT name FROM pragma_index_list('jobs')
+Inspect foreign key references | CREATE TABLE runs(q TEXT REFERENCES queues(name)); SELECT "table","from","to" FROM pragma_foreign_key_list('runs')
+Find generated fields | CREATE TABLE square(n INTEGER,area INTEGER AS(n*n)); SELECT name,hidden FROM pragma_table_xinfo('square')
+Set an application schema version | PRAGMA user_version=3; PRAGMA user_version
+Check database integrity | PRAGMA quick_check
+[Indexes and views]
+Create a compound index | CREATE INDEX job_queue_status ON jobs(queue,status); SELECT name FROM pragma_index_info('job_queue_status')
+Index only waiting jobs | CREATE INDEX waiting ON jobs(created) WHERE status='queued'; SELECT sql FROM sqlite_schema WHERE name='waiting'
+Index a computed key | CREATE INDEX job_lower ON jobs(lower(name)); SELECT name FROM jobs WHERE lower(name)='compile-api'
+Create a unique index | CREATE UNIQUE INDEX unique_job ON jobs(name); SELECT name FROM pragma_index_list('jobs') WHERE "unique"=1
+Inspect an indexed lookup plan | CREATE INDEX by_queue ON jobs(queue); EXPLAIN QUERY PLAN SELECT name FROM jobs WHERE queue='build'
+Expose a reusable view | CREATE VIEW pending AS SELECT name FROM jobs WHERE status='queued'; SELECT * FROM pending
+Name columns in a view | CREATE VIEW queue_totals(label,n) AS SELECT queue,count(*) FROM jobs GROUP BY queue; SELECT * FROM queue_totals
+Create a temporary view | CREATE TEMP VIEW measured AS SELECT id,ms FROM jobs WHERE ms IS NOT NULL; SELECT * FROM measured
+Remove an unused index | CREATE INDEX obsolete ON jobs(name); DROP INDEX obsolete; SELECT count(*) FROM sqlite_schema WHERE name='obsolete'
+Rebuild an index | CREATE INDEX job_name ON jobs(name); REINDEX job_name; SELECT name FROM sqlite_schema WHERE name='job_name'
+[Common table expressions]
+Name a filtered dataset | WITH completed AS (SELECT * FROM jobs WHERE status='done') SELECT count(*) FROM completed
+Chain dependent CTEs | WITH completed AS (SELECT * FROM jobs WHERE status='done'), totals AS (SELECT queue,sum(ms) AS n FROM completed GROUP BY queue) SELECT * FROM totals
+Join two aggregated CTEs | WITH counts AS (SELECT queue,count(*) AS n FROM jobs GROUP BY queue),times AS (SELECT queue,avg(ms) AS mean FROM jobs GROUP BY queue) SELECT * FROM counts JOIN times USING(queue)
+Supply a literal lookup table | WITH labels(k,v) AS (VALUES('done','Complete'),('queued','Waiting')) SELECT name,v FROM jobs JOIN labels ON status=k
+Filter the output of a window | WITH ranked AS (SELECT name,rank() OVER(ORDER BY ms DESC) AS r FROM jobs) SELECT name FROM ranked WHERE r=1
+Identify adjacent equal statuses | WITH steps AS (SELECT id,status,lag(status) OVER(ORDER BY id) AS prev FROM jobs) SELECT id,status FROM steps WHERE status=prev
+Find gaps in identifiers | WITH ids(n) AS (VALUES(1),(2),(4)), gap AS (SELECT n,lead(n) OVER(ORDER BY n) AS next FROM ids) SELECT n+1 AS missing FROM gap WHERE next>n+1
+Use a CTE to choose rows for update | WITH candidates AS (SELECT id FROM jobs WHERE status='queued' ORDER BY id LIMIT 1) UPDATE jobs SET status='running' WHERE id IN candidates RETURNING name
+Reuse a materialized result | WITH base AS MATERIALIZED (SELECT id,ms FROM jobs WHERE ms IS NOT NULL) SELECT min(ms),max(ms),count(*) FROM base
+Count rows in duration buckets | WITH buckets(label,lo,hi) AS (VALUES('fast',0,199),('normal',200,399),('slow',400,999)) SELECT label,count(j.id) AS n FROM buckets LEFT JOIN jobs j ON ms BETWEEN lo AND hi GROUP BY label
+[Data cleaning]
+Identify blank labels | WITH labels(v) AS (VALUES(' '),('ok'),('')) SELECT count(*) FROM labels WHERE trim(v)=''
+Normalize a queue key | SELECT lower(trim(' Build ')) AS key
+Remove carriage returns | SELECT replace('a'||char(13)||'b',char(13),'') AS text
+Split a prefixed identifier | SELECT substr('job:17',instr('job:17',':')+1) AS id
+Treat sentinel measurements as missing | WITH readings(v) AS (VALUES(-1),(3),(5)) SELECT avg(nullif(v,-1)) AS mean FROM readings
+Locate duplicate values | WITH tags(v) AS (VALUES('a'),('a'),('b')) SELECT v,count(*) FROM tags GROUP BY v HAVING count(*)>1
+Keep the latest duplicate record | WITH events(k,id) AS (VALUES('a',1),('a',2),('b',3)) SELECT k,max(id) AS latest FROM events GROUP BY k
+Validate digits before casting | WITH vals(v) AS (VALUES('42'),('12x'),('')) SELECT v FROM vals WHERE v<>'' AND v NOT GLOB '*[^0-9]*'
+Build a quoted SQL literal for inspection | SELECT quote('O''Brien') AS literal
+Convert a blob to hex text | SELECT hex(cast('ABC' AS BLOB)) AS encoded
+[Reporting patterns]
+Find unfinished work by owner | SELECT owner,count(*) AS n FROM jobs JOIN queues ON queue=queues.name WHERE status<>'done' GROUP BY owner
+Count jobs per active day | SELECT count(DISTINCT date(created)) AS active_days FROM jobs
+Find the busiest calendar day | SELECT date(created) AS day,count(*) AS jobs FROM jobs GROUP BY day ORDER BY jobs DESC,day LIMIT 1
+Compare consecutive daily totals | WITH daily AS (SELECT date(created) AS d,count(*) AS n FROM jobs GROUP BY d) SELECT d,n-lag(n) OVER(ORDER BY d) AS delta FROM daily
+Compute hours between submissions | SELECT id,round((julianday(created)-julianday(lag(created) OVER(ORDER BY created,id)))*24,2) AS hours FROM jobs
+Find a queue's latest status | WITH ranked AS (SELECT queue,status,row_number() OVER(PARTITION BY queue ORDER BY created DESC,id DESC) AS n FROM jobs) SELECT queue,status FROM ranked WHERE n=1
+Estimate total measured seconds per owner | SELECT owner,round(sum(ms)/1000.0,2) AS seconds FROM jobs JOIN queues ON queue=queues.name GROUP BY owner
+Identify queues above a workload share | WITH by_queue AS (SELECT queue,count(*) AS n FROM jobs GROUP BY queue) SELECT queue FROM by_queue WHERE n*1.0/(SELECT sum(n) FROM by_queue)>.3
+List missing queue-day combinations | WITH days AS (SELECT DISTINCT date(created) AS d FROM jobs) SELECT q.name,d FROM queues q CROSS JOIN days WHERE NOT EXISTS (SELECT 1 FROM jobs j WHERE j.queue=q.name AND date(j.created)=d)
+Display a summary and detail together | SELECT queue AS label,count(*) AS n FROM jobs GROUP BY queue UNION ALL SELECT 'All queues',count(*) FROM jobs

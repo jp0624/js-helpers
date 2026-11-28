@@ -1,0 +1,300 @@
+[Object types]
+interface Job { id: number; name: string; done: boolean } const job: Job = {id:1,name:'Build',done:false};
+Read a typed property | job.name.toUpperCase()
+Create an object with a computed flag | ({...job,done:job.name.length>0} satisfies Job)
+Pick two public fields | (({id,name}:Pick<Job,'id'|'name'>)=>({id,name}))(job)
+Exclude an internal field | (({done,...summary}:Job):Omit<Job,'done'>=>summary)(job)
+Apply a partial update | ((patch:Partial<Job>):Job=>({...job,...patch}))({done:true})
+Read an immutable job | ((item:Readonly<Job>)=>item.name)(job)
+Use an indexed access parameter | ((id:Job['id'])=>id===job.id)(1)
+Restrict a property selector | ((key:keyof Job)=>job[key])('name')
+Extend a record with metadata | ({...job,attempts:2} satisfies Job & {attempts:number})
+Extract an object value union | ((value:Job[keyof Job])=>typeof value)(job.done)
+[Discriminated unions]
+type Result = {kind:'ok';value:number}|{kind:'error';message:string}; const results:Result[]=[{kind:'ok',value:3},{kind:'error',message:'offline'}];
+Handle both result variants | results.map(r=>r.kind==='ok'?r.value:r.message)
+Narrow an array to successes | results.filter((r):r is Extract<Result,{kind:'ok'}>=>r.kind==='ok').map(r=>r.value)
+Read just failure notices | results.flatMap(r=>r.kind==='error'?[r.message]:[])
+Switch exhaustively on the tag | results.map(r=>{switch(r.kind){case 'ok':return r.value;case 'error':return r.message;default:{const impossible:never=r;return impossible}}})
+Extract all discriminant names | ((kind:Result['kind'])=>kind)('ok')
+Construct a success variant | ((value:number):Extract<Result,{kind:'ok'}>=>({kind:'ok',value}))(8)
+Construct a failure variant | ((message:string):Exclude<Result,{kind:'ok'}>=>({kind:'error',message}))('late')
+Transform only successful values | results.map((r):Result=>r.kind==='ok'?{...r,value:r.value*2}:r)
+Count tagged outcomes | results.reduce<Record<Result['kind'],number>>((counts,r)=>({...counts,[r.kind]:counts[r.kind]+1}),{ok:0,error:0})
+Find the first recoverable error | results.find((r):r is Extract<Result,{kind:'error'}>=>r.kind==='error')?.message
+[Generic functions]
+const words=['build','ship','test'];
+Return the first item safely | (<T>(items:readonly T[]):T|undefined=>items[0])(words)
+Wrap a value in a typed array | (<T>(value:T):T[]=>[value])('ready')
+Swap a typed pair | (<A,B>(left:A,right:B):[B,A]=>[right,left])('rank',2)
+Map through a typed callback | (<T,U>(items:T[],fn:(item:T)=>U):U[]=>items.map(fn))(words,w=>w.length)
+Partition by a typed predicate | (<T>(items:T[],fn:(v:T)=>boolean):[T[],T[]]=>[items.filter(fn),items.filter(v=>!fn(v))])(words,w=>w.startsWith('s'))
+Merge two object shapes | (<A extends object,B extends object>(a:A,b:B)=>({...a,...b}))({name:'api'},{port:3000})
+Constrain a value by length | (<T extends {length:number}>(v:T)=>v.length)(words)
+Preserve a literal with a const type parameter | (<const T>(v:T)=>v)({kind:'ready',tags:['api']})
+Pluck a keyed value generically | (<T,K extends keyof T>(obj:T,key:K):T[K]=>obj[key])({name:'Ada',rank:2},'rank')
+Use a default generic type | (<T=string>(v:T|null=null):T|null=>v)()
+[Tuple types]
+type Point=readonly [x:number,y:number];const point:Point=[3,4];
+Destructure named coordinates | (([x,y]:Point)=>({x,y}))(point)
+Calculate a point magnitude | Math.hypot(...point)
+Return a translated point | (([x,y]:Point,dx:number,dy:number):Point=>[x+dx,y+dy])(point,2,-1)
+Append an item to a tuple | (<T extends readonly unknown[],U>(t:T,u:U):[...T,U]=>[...t,u])(point,'end')
+Prepend a label to a tuple | (<T extends readonly unknown[]>(t:T):[string,...T]=>['point',...t])(point)
+Use an optional tuple entry | (([x,y,z=0]:[number,number,number?])=>x+y+z)([1,2])
+Accept a nonempty numeric series | (([head,...tail]:[number,...number[]])=>Math.max(head,...tail))([2,9,1])
+Represent a tuple of heterogeneous pairs | ([['name','Ada'],['score',9]] satisfies [[string,string],[string,number]])
+Type a function argument list | ((...args:Parameters<typeof Math.hypot>)=>Math.hypot(...args))(6,8)
+Preserve coordinates in a readonly tuple list | ([point,[0,0]] satisfies readonly Point[]).map(([x,y])=>x+y)
+[Literal unions]
+const statuses=['queued','running','done'] as const; type Status=typeof statuses[number];
+Derive a union from const data | ((s:Status)=>s)('queued')
+Check a string against literal values | ((s:string):s is Status=>statuses.some(v=>v===s))('unknown')
+Require a label for every state | ({queued:'Waiting',running:'Active',done:'Complete'} satisfies Record<Status,string>).running
+Exclude the terminal state | ((s:Exclude<Status,'done'>)=>s)('running')
+Extract just the terminal state | ((s:Extract<Status,'done'>)=>s)('done')
+Type a status transition map | ({queued:['running'],running:['done'],done:[]} satisfies Record<Status,Status[]>).queued
+Preserve exact return literals | (()=>({status:'done',count:3} as const))()
+Define a subset of statuses | (['queued','done'] as const satisfies readonly Status[]).join(' / ')
+Use a status as a mapped key | ((v:{[S in Status]:boolean})=>Object.keys(v).filter(k=>v[k as Status]))({queued:true,running:false,done:true})
+Derive array length as a literal | ((n:typeof statuses['length'])=>n)(3)
+[Optional and nullable values]
+type Profile={name:string;contact?:{email?:string};score:number|null};const profiles:Profile[]=[{name:'Ada',score:0},{name:'Ben',contact:{email:'b@example.org'},score:null}];
+Read a nested optional field | profiles.map(p=>p.contact?.email)
+Keep a valid zero score | profiles.map(p=>p.score??10)
+Narrow nullable scores with a predicate | profiles.map(p=>p.score).filter((v):v is number=>v!==null)
+Distinguish absent from present contact | profiles.map(p=>'contact' in p)
+Default an omitted argument | ((value?:number)=>value??5)()
+Call an optional callback | ((callback?:()=>string)=>callback?.()??'skipped')()
+Default an optional destructured property | (({contact={}}:Profile)=>contact.email??'missing')(profiles[0])
+Require an optional contact shape | ((contact:Required<NonNullable<Profile['contact']>>)=>contact.email)({email:'a@example.org'})
+Return a nullable lookup result | ((name:string):Profile|null=>profiles.find(p=>p.name===name)??null)('Missing')
+Fill a missing field immutably | profiles.map(p=>({...p,score:p.score??1}))
+[Unknown input]
+const samples:unknown[]=[null,'Ada',12,{id:1},[2,3],true];
+Narrow an unknown string | samples.filter((v):v is string=>typeof v==='string').map(v=>v.toUpperCase())
+Find finite numbers in mixed input | samples.filter((v):v is number=>typeof v==='number'&&Number.isFinite(v))
+Recognize arrays of numbers | samples.filter((v):v is number[]=>Array.isArray(v)&&v.every(n=>typeof n==='number'))
+Recognize an object with a numeric ID | samples.filter((v):v is {id:number}=>typeof v==='object'&&v!==null&&'id' in v&&typeof v.id==='number')
+Narrow an Error with instanceof | ((value:unknown)=>value instanceof Error?value.message:'unknown')(new Error('offline'))
+Guard a boolean field | ((v:unknown):v is boolean=>typeof v==='boolean')(samples.at(-1))
+Parse JSON into unknown first | (()=>{const parsed:unknown=JSON.parse('{"ok":true}');return typeof parsed==='object'&&parsed!==null&&'ok' in parsed&&parsed.ok===true})()
+Check a nullable input explicitly | samples.map(v=>v===null?'null':typeof v)
+Narrow an unknown symbol | ((v:unknown)=>typeof v==='symbol'?v.description:undefined)(Symbol('job'))
+Handle a caught non-Error value | (()=>{try{throw 'offline'}catch(reason:unknown){return reason instanceof Error?reason.message:String(reason)}})()
+[Mapped types]
+type Settings={theme:string;limit:number;debug:boolean};const settings:Settings={theme:'dark',limit:4,debug:false};
+Make all options optional | ({limit:10} satisfies {[K in keyof Settings]?:Settings[K]})
+Make every option readonly | ((v:{readonly [K in keyof Settings]:Settings[K]})=>v.theme)(settings)
+Remove readonly modifiers | ((v:{-readonly [K in keyof Readonly<Settings>]:Settings[K]})=>{v.limit++;return v.limit})({...settings})
+Require all partial settings | ((v:Required<Partial<Settings>>)=>v.debug)(settings)
+Convert fields to booleans | ({theme:true,limit:false,debug:true} satisfies {[K in keyof Settings]:boolean})
+Build per-field validators | ({theme:v=>v.length>0,limit:v=>v>0,debug:v=>typeof v==='boolean'} satisfies {[K in keyof Settings]:(v:Settings[K])=>boolean}).limit(3)
+Build lazy field readers | ({theme:()=>settings.theme,limit:()=>settings.limit,debug:()=>settings.debug} satisfies {[K in keyof Settings]:()=>Settings[K]}).limit()
+Wrap each field in a change record | ({limit:{before:4,after:8}} satisfies {[K in keyof Settings]?:{before:Settings[K];after:Settings[K]}})
+Select numeric keys using key remapping | ({limit:12} satisfies {[K in keyof Settings as Settings[K] extends number?K:never]:Settings[K]})
+Convert every setting to an array | ({theme:['dark'],limit:[4,8],debug:[false]} satisfies {[K in keyof Settings]:Settings[K][]})
+[Template literal types]
+type Area='jobs'|'users';type Action='read'|'write';
+Compose a typed permission string | ((permission:`${Area}:${Action}`)=>permission)('jobs:read')
+Type a CSS pixel length | ((n:number):`${number}px`=>`${n}px`)(24)
+Constrain environment variable prefixes | ((name:`APP_${string}`)=>name)('APP_MODE')
+Require a slash-prefixed route | ((route:`/${string}`)=>route)('/jobs/7')
+Create uppercase event names | ((kind:Uppercase<Area>)=>kind)('JOBS')
+Create title-case action labels | ((label:Capitalize<Action>)=>label)('Read')
+Create getter names from keys | ({getJobs:()=>2,getUsers:()=>3} satisfies {[K in Area as `get${Capitalize<K>}`]:()=>number}).getUsers()
+Derive a suffix with infer | (()=>{type Tail<T>=T extends `jobs:${infer S}`?S:never;const suffix:Tail<'jobs:read'>='read';return suffix})()
+Represent numeric IDs as strings | ((id:`job-${number}`)=>id)('job-42')
+Enforce a filename extension | ((path:`${string}.json`)=>path)('config.json')
+[Conditional types]
+type ElementOf<T>=T extends readonly (infer U)[]?U:never;
+Infer an array element | ((v:ElementOf<string[]>)=>v.toUpperCase())('hello')
+Infer a tuple element union | ((v:ElementOf<[string,number]>)=>v)(8)
+Unwrap a promise result | ((v:Awaited<Promise<{id:number}>>)=>v.id)({id:2})
+Infer a function's output | (()=>{type Output<T>=T extends (...args:never[])=>infer R?R:never;const v:Output<()=>number>=9;return v})()
+Infer the first argument | (()=>{type First<T>=T extends (arg:infer A)=>unknown?A:never;const value:First<(s:string)=>void>='ok';return value})()
+Distribute over a union | (()=>{type ArrayOf<T>=T extends unknown?T[]:never;const value:ArrayOf<string|number>=[1,2];return value})()
+Prevent distribution with brackets | (()=>{type AllNumbers<T>=[T] extends [number]?true:false;const result:AllNumbers<1|'a'>=false;return result})()
+Filter a union by object shape | ((v:Extract<{ok:true;id:number}|{ok:false},{ok:true}>)=>v.id)({ok:true,id:2})
+Resolve an optional array element | ((v:ElementOf<readonly number[]|undefined>)=>v)(4)
+Infer a dictionary value | (()=>{type Val<T>=T extends Record<string,infer V>?V:never;const n:Val<Record<string,number>>=3;return n})()
+[Function signatures]
+type Task=(name:string,attempt?:number)=>string;const task:Task=(name,attempt=1)=>name+' #'+attempt;
+Forward a parameter tuple | ((args:Parameters<Task>)=>task(...args))(['build',2])
+Type a result variable | ((result:ReturnType<Task>)=>result)(task('test'))
+Invoke an optional argument callback | task('ship')
+Accept a typed rest parameter | ((...parts:string[])=>parts.join('/'))('src','app')
+Overload input and output types | (()=>{function length(v:string):number;function length(v:string[]):number;function length(v:string|string[]){return v.length}return [length('hi'),length(['one'])]})()
+Describe an explicit this parameter | (function(this:{name:string}){return this.name}).call({name:'Ada'})
+Bind a function receiver | (function(this:{prefix:string},v:string){return this.prefix+v}).bind({prefix:'job:'})('42')
+Use a callable interface | (()=>{interface Format{(n:number):string}const format:Format=n=>n.toFixed(2);return format(3)})()
+Type a curried operation | ((a:number)=>(b:number):number=>a+b)(2)(7)
+Pass a callback returning void | (()=>{const rows:string[]=[];const record:(v:string)=>void=v=>{rows.push(v)};record('ready');return rows})()
+[Typed collections]
+const entries:readonly (readonly [string,number])[]=[['api',2],['web',4]];
+Initialize a typed Map | [...new Map<string,number>(entries)]
+Safely read a missing key | new Map(entries).get('jobs')??0
+Initialize a typed Set | [...new Set<number>([2,3,2])]
+Index records by stable key | new Map(entries.map(([k,v])=>[k,{name:k,count:v}])).get('api')
+Convert typed entries to a dictionary | Object.fromEntries(entries) as Record<string,number>
+Type an accumulator for group totals | entries.reduce<Record<string,number>>((out,[k,v])=>({...out,[k]:v}),{})
+Read entries from a readonly map | ((m:ReadonlyMap<string,number>)=>[...m.keys()])(new Map(entries))
+Read membership from a readonly set | ((s:ReadonlySet<string>)=>s.has('api'))(new Set(['api']))
+Store object-keyed metadata | (()=>{const item={id:1};const meta=new WeakMap<object,string>();meta.set(item,'draft');return meta.get(item)})()
+Track visited objects by identity | (()=>{const item={};const seen=new WeakSet<object>([item]);return [seen.has(item),seen.has({})]})()
+[Interfaces and classes]
+interface Named {name:string}
+Implement a named object interface | (()=>{class Team implements Named{constructor(public name:string){}}return new Team('Ops').name})()
+Extend an interface | (()=>{interface Member extends Named{level:number}const m:Member={name:'Ada',level:3};return m})()
+Use a readonly constructor field | (()=>{class Ticket{constructor(readonly id:number){}}return new Ticket(7).id})()
+Encapsulate a private field | (()=>{class Counter{private n=0;next(){return ++this.n}}return new Counter().next()})()
+Use a protected base method | (()=>{class Base{protected label(){return 'base'}}class Child extends Base{read(){return this.label()}}return new Child().read()})()
+Override an inherited method | (()=>{class Base{title(){return 'draft'}}class Ready extends Base{override title(){return 'ready'}}return new Ready().title()})()
+Implement an abstract method | (()=>{abstract class Shape{abstract area():number}class Square extends Shape{area(){return 4}}return new Square().area()})()
+Construct an instance from a typed constructor | (<T>(Ctor:new()=>T)=>new Ctor())(class{ready=true})
+Infer a constructor's argument types | (()=>{class Item{constructor(public name:string){}}const args:ConstructorParameters<typeof Item>=['api'];return new Item(...args).name})()
+Derive an instance type | (()=>{class Item{count=2}const item:InstanceType<typeof Item>=new Item();return item.count})()
+[Async typing]
+const load=async(id:number):Promise<{id:number;ready:boolean}>=>({id,ready:true});
+Annotate an async return value | await load(3)
+Infer a resolved record type | ((row:Awaited<ReturnType<typeof load>>)=>row.id)(await load(4))
+Await a heterogeneous promise tuple | await Promise.all([load(1),Promise.resolve('ok')] as const)
+Narrow settled promise results | (await Promise.allSettled([load(1),Promise.reject(new Error('offline'))])).map(r=>r.status==='fulfilled'?r.value.id:'failed')
+Return a typed fallback on rejection | await Promise.reject<number>(new Error('offline')).catch(():number=>0)
+Accept a sync or async loader | await ((fn:()=>number|Promise<number>)=>Promise.resolve(fn()))(()=>8)
+Transform a promised record | await load(2).then(({id}):string=>'job-'+id)
+Sequence asynchronous typed work | await (async()=>{const ids:number[]=[];for(const n of [2,1])ids.push((await load(n)).id);return ids})()
+Yield values from an async generator | await (async()=>{async function* rows():AsyncGenerator<number>{yield 1;yield 2}const out:number[]=[];for await(const n of rows())out.push(n);return out})()
+Return a typed result from a caught rejection | await (async():Promise<{ok:false;reason:string}>=>{try{await Promise.reject(new Error('late'))}catch(e){return {ok:false,reason:e instanceof Error?e.message:'unknown'}}return {ok:false,reason:'empty'}})()
+[State machines]
+type State={phase:'idle'}|{phase:'loading';id:number}|{phase:'ready';text:string}|{phase:'error';reason:string};
+Create an initial state | ({phase:'idle'} satisfies State)
+Start a request from idle | ((s:State,id:number):State=>s.phase==='idle'?{phase:'loading',id}:s)({phase:'idle'},4)
+Complete only an active request | ((s:State,text:string):State=>s.phase==='loading'?{phase:'ready',text}:s)({phase:'loading',id:1},'done')
+Reset a failed request | ((s:State):State=>s.phase==='error'?{phase:'idle'}:s)({phase:'error',reason:'offline'})
+Read an error-only field | ((s:State)=>s.phase==='error'?s.reason:null)({phase:'error',reason:'timeout'})
+Check whether a state is busy | ((s:State):s is Extract<State,{phase:'loading'}>=>s.phase==='loading')({phase:'idle'})
+Reject a stale completion | ((s:State,id:number):boolean=>s.phase==='loading'&&s.id===id)({phase:'loading',id:2},1)
+Build an accessible label per phase | ({idle:'Ready',loading:'Please wait',ready:'Complete',error:'Failed'} satisfies Record<State['phase'],string>).loading
+Carry an existing state through a no-op | (<S extends State>(state:S):S=>state)({phase:'ready',text:'cached'})
+Count phases in a state history | ((states:State[])=>states.map(s=>s.phase).join(' → '))([{phase:'idle'},{phase:'loading',id:2},{phase:'ready',text:'ok'}])
+[Recursive data]
+type Tree={label:string;children:Tree[]};const root:Tree={label:'src',children:[{label:'app',children:[{label:'ui',children:[]}]},{label:'lib',children:[]}]};
+Collect labels depth first | (()=>{function labels(t:Tree):string[]{return [t.label,...t.children.flatMap(labels)]}return labels(root)})()
+Count nodes recursively | (()=>{function size(t:Tree):number{return 1+t.children.reduce((n,c)=>n+size(c),0)}return size(root)})()
+Calculate tree height | (()=>{function height(t:Tree):number{return 1+Math.max(0,...t.children.map(height))}return height(root)})()
+Find a node by label | (()=>{function find(t:Tree,key:string):Tree|undefined{if(t.label===key)return t;for(const c of t.children){const match=find(c,key);if(match)return match}}return find(root,'ui')?.label})()
+Collect only terminal nodes | (()=>{function leaves(t:Tree):string[]{return t.children.length?t.children.flatMap(leaves):[t.label]}return leaves(root)})()
+Render a tree as nested paths | (()=>{function paths(t:Tree,prefix=''):string[]{const path=prefix+'/'+t.label;return [path,...t.children.flatMap(c=>paths(c,path))]}return paths(root)})()
+Transform labels without mutating the tree | (()=>{function upper(t:Tree):Tree{return {label:t.label.toUpperCase(),children:t.children.map(upper)}}return upper(root)})()
+Visit nodes breadth first | (()=>{const queue:Tree[]=[root],out:string[]=[];for(const t of queue){out.push(t.label);queue.push(...t.children)}return out})()
+Trim a tree at a depth limit | (()=>{function trim(t:Tree,depth:number):Tree{return {...t,children:depth?t.children.map(c=>trim(c,depth-1)):[]}}return trim(root,1)})()
+Return a path to a matching node | (()=>{function walk(t:Tree,key:string):string[]|undefined{if(t.label===key)return [key];for(const c of t.children){const p=walk(c,key);if(p)return [t.label,...p]}}return walk(root,'ui')})()
+[Branded values]
+type Brand<T,Name extends string>=T & {readonly __brand:Name};
+Create a positive ID at a validation boundary | ((n:number):Brand<number,'JobId'>=>{if(!Number.isInteger(n)||n<=0)throw Error('Invalid ID');return n as Brand<number,'JobId'>})(7)
+Convert seconds to branded milliseconds | ((s:number):Brand<number,'Milliseconds'>=>(s*1000) as Brand<number,'Milliseconds'>)(2)
+Parse a normalized slug | ((s:string):Brand<string,'Slug'>|null=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s)?s as Brand<string,'Slug'>:null)('job-queue')
+Separate display labels from IDs | ((id:Brand<string,'UserId'>,name:string)=>({id,name}))('u1' as Brand<string,'UserId'>,'Ada')
+Add amounts in the same currency | ((a:Brand<number,'CAD'>,b:Brand<number,'CAD'>)=>(a+b) as Brand<number,'CAD'>)(20 as Brand<number,'CAD'>,5 as Brand<number,'CAD'>)
+Define a fixed-length hexadecimal token | ((v:string)=>/^[0-9a-f]{6}$/i.test(v)?v as Brand<string,'Hex6'>:null)('eeaa66')
+Read a value through a branded map key | new Map<Brand<number,'OrderId'>,string>([[1 as Brand<number,'OrderId'>,'ready']]).get(1 as Brand<number,'OrderId'>)
+Validate a bounded percentage | ((v:number)=>Number.isFinite(v)&&v>=0&&v<=100?v as Brand<number,'Percent'>:null)(105)
+Validate a nonempty label | ((v:string)=>v.trim()?v.trim() as Brand<string,'NonEmpty'>:null)('  queue  ')
+Reject fractional cent amounts | ((v:number)=>Number.isSafeInteger(v)?v as Brand<number,'Cents'>:null)(19.5)
+[Typed events]
+type Events={start:{id:number};finish:{ms:number};failure:{reason:string}};
+Bind an event name to its payload | (<K extends keyof Events>(key:K,value:Events[K])=>({key,value}))('start',{id:4})
+Define typed event listeners | ({finish:event=>event.ms} satisfies {[K in keyof Events]?:(data:Events[K])=>unknown}).finish({ms:18})
+Build a correlated event union | (()=>{type Event={[K in keyof Events]:{type:K;data:Events[K]}}[keyof Events];const event:Event={type:'failure',data:{reason:'timeout'}};return event.data.reason})()
+Accept a single payload field | ((ms:Events['finish']['ms'])=>ms/1000)(250)
+Represent event tuples | (()=>{type EventArgs={[K in keyof Events]:[K,Events[K]]}[keyof Events];const args:EventArgs=['start',{id:3}];return args})()
+Define a typed event envelope | (<K extends keyof Events>(kind:K,payload:Events[K])=>({version:1 as const,kind,payload}))('finish',{ms:7})
+Record event-specific histories | ({start:[{id:1}],finish:[],failure:[]} satisfies {[K in keyof Events]:Events[K][]}).start
+Select a handler by lifecycle stage | ({start:()=>1,finish:()=>2,failure:()=>0} satisfies Record<keyof Events,()=>number>).finish()
+Derive listener names from event names | ({onFailure:(e:Events['failure'])=>e.reason} satisfies { [K in keyof Events as `on${Capitalize<K>}`]?: (event:Events[K])=>unknown }).onFailure({reason:'offline'})
+Use a type-only event import shape | ((payload:Pick<Events,'start'|'finish'>)=>payload.finish.ms)({start:{id:1},finish:{ms:20}})
+[Type-safe configuration]
+type Config={mode:'dev'|'prod';retries:number;tags:readonly string[]};const defaults:Config={mode:'dev',retries:2,tags:['api']};
+Override a single option with satisfies | ({...defaults,retries:4} satisfies Config)
+Keep a literal config mode | ({mode:'prod',retries:3,tags:[]} as const satisfies Config).mode
+Select deployable settings | (({mode,tags}:Config):Pick<Config,'mode'|'tags'>=>({mode,tags}))(defaults)
+Collect configuration keys for a form | (['mode','retries','tags'] satisfies (keyof Config)[]).join(', ')
+Check a mode from environment text | ((value:string):Config['mode']=>value==='prod'?'prod':'dev')('staging')
+Merge tags without duplicates | ((base:Config,more:string[]):Config=>({...base,tags:[...new Set([...base.tags,...more])]}))(defaults,['api','ui'])
+Derive a partial config setter | (<K extends keyof Config>(key:K,value:Config[K]):Config=>({...defaults,[key]:value}))('retries',5)
+Enforce a mutually exclusive config source | (()=>{type Source={file:string;inline?:never}|{inline:Config;file?:never};const s:Source={file:'local.json'};return s.file})()
+Type a full environment matrix | ({dev:defaults,prod:{...defaults,mode:'prod'}} satisfies Record<Config['mode'],Config>).prod
+Describe a deep partial update for nested flags | (()=>{type Flags={ui:{dense:boolean;scale:number}};type Patch={ui?:Partial<Flags['ui']>};const patch:Patch={ui:{dense:true}};return patch})()
+[Form handling]
+type Fields={name:string;age:number;subscribed:boolean};const initial:Fields={name:'Ada',age:30,subscribed:false};
+Build a field-error map | ({age:'Must be at least 18'} satisfies Partial<Record<keyof Fields,string>>)
+Check a typed form field | ((field:keyof Fields)=>initial[field])('name')
+Parse a numeric input strictly | ((s:string):number|null=>/^\d+$/.test(s)?Number(s):null)('30px')
+Convert checkbox text to a boolean | ((s:'on'|'off'):boolean=>s==='on')('on')
+Serialize form values for transport | Object.fromEntries(Object.entries(initial).map(([k,v])=>[k,String(v)]))
+Track touched fields | [...new Set<keyof Fields>(['name','age'])]
+Apply a typed input change | (<K extends keyof Fields>(k:K,v:Fields[K]):Fields=>({...initial,[k]:v}))('age',31)
+Build a typed field descriptor union | (()=>{type Field={[K in keyof Fields]:{name:K;value:Fields[K]}}[keyof Fields];const f:Field={name:'age',value:30};return f})()
+Clear a field error immutably | ((errors:Partial<Record<keyof Fields,string>>)=>{const {age,...rest}=errors;return rest})({name:'Required',age:'Invalid'})
+Validate a field with a reusable rule | ((rule:(s:string)=>string|null)=>rule(initial.name))(s=>s.trim()?null:'Required')
+[Typed pagination]
+type Page<T>={items:T[];next:string|null};const page:Page<{id:number}>={items:[{id:1},{id:2}],next:'2'};
+Check for another page | page.next!==null
+Read a page's item type | ((item:typeof page.items[number])=>item.id)(page.items[0])
+Map a page while preserving its cursor | (<A,B>(p:Page<A>,fn:(v:A)=>B):Page<B>=>({...p,items:p.items.map(fn)}))(page,v=>v.id)
+Collect items across pages | (<T>(pages:Page<T>[])=>pages.flatMap(p=>p.items))([page,{items:[{id:3}],next:null}])
+Make an empty page of a known type | (<T>():Page<T>=>({items:[],next:null}))<string>()
+Take the first page of records | (<T>(values:T[],size:number):Page<T>=>({items:values.slice(0,size),next:values.length>size?String(size):null}))([1,2,3],2)
+Read a cursor as a nonnegative offset | ((cursor:string|null)=>cursor&&/^\d+$/.test(cursor)?Number(cursor):0)(page.next)
+Filter a page without losing metadata | (<T>(p:Page<T>,keep:(v:T)=>boolean):Page<T>=>({...p,items:p.items.filter(keep)}))(page,row=>row.id>1)
+Deduplicate paged records by ID | (<T extends {id:number}>(rows:T[])=>[...new Map(rows.map(r=>[r.id,r])).values()])([...page.items,{id:1}])
+Construct a final page from an iterable | (<T>(items:Iterable<T>):Page<T>=>({items:[...items],next:null}))(new Set(['a','b']))
+[Sorting and indexing]
+type Row={id:number;name:string;rank:number|null};const rows:Row[]=[{id:2,name:'Beta',rank:null},{id:1,name:'Alpha',rank:3}];
+Sort nullable ranks last | rows.toSorted((a,b)=>(a.rank??Infinity)-(b.rank??Infinity))
+Sort by a typed string selector | (<T>(values:T[],select:(v:T)=>string)=>values.toSorted((a,b)=>select(a).localeCompare(select(b))))(rows,r=>r.name)
+Build a numeric record index | rows.reduce<Record<number,Row>>((out,row)=>({...out,[row.id]:row}),{})
+Group records by missing rank | Map.groupBy(rows,row=>row.rank===null?'unranked':'ranked').get('ranked')
+Extract sorted IDs | rows.map(r=>r.id).toSorted((a,b)=>a-b)
+Read an indexed optional value | new Map(rows.map(row=>[row.id,row])).get(9)?.name??'unknown'
+Find the earliest sorted match | rows.toSorted((a,b)=>a.id-b.id).find(r=>r.rank!==null)
+Build a reverse name lookup | Object.fromEntries(rows.map(row=>[row.name,row.id]))
+Sort using a union direction | ((direction:'asc'|'desc')=>rows.toSorted((a,b)=>(direction==='asc'?1:-1)*(a.id-b.id)))('desc')
+Get distinct typed ranks | [...new Set(rows.map(row=>row.rank).filter((rank):rank is number=>rank!==null))]
+[Binary and numeric data]
+type Sample={time:number;value:number};const samples:Sample[]=[{time:1,value:2},{time:2,value:6},{time:4,value:10}];
+Project records into a Float32Array | Float32Array.from(samples,s=>s.value).join(',')
+Calculate a typed running sum | samples.reduce<number[]>((sums,s)=>[...sums,(sums.at(-1)??0)+s.value],[])
+Find a numeric sample range | ((values:number[])=>[Math.min(...values),Math.max(...values)] as const)(samples.map(s=>s.value))
+Compute the slope between samples | ((a:Sample,b:Sample):number|null=>a.time===b.time?null:(b.value-a.value)/(b.time-a.time))(samples[0],samples[1])
+Scale samples using a typed transform | ((fn:(n:number)=>number)=>samples.map(s=>({...s,value:fn(s.value)})))(n=>n*0.5)
+Select an interval by time | ((start:number,end:number)=>samples.filter(s=>s.time>=start&&s.time<end))(1,4)
+Find the nearest timestamp | samples.reduce((best,s)=>Math.abs(s.time-3.8)<Math.abs(best.time-3.8)?s:best)
+Compute a mean for an optional series | ((values:readonly number[]):number|null=>values.length?values.reduce((s,v)=>s+v,0)/values.length:null)([2,6,10])
+Create typed threshold buckets | samples.map((s):'low'|'high'=>s.value<5?'low':'high')
+Write a signed sample to a DataView | (()=>{const view=new DataView(new ArrayBuffer(2));view.setInt16(0,-3,true);return view.getInt16(0,true)})()
+[Typed routes]
+type Route={path:string;method:'GET'|'POST'};const routes={list:{path:'/jobs',method:'GET'},create:{path:'/jobs',method:'POST'}} as const satisfies Record<string,Route>;
+Infer route names from a registry | ((key:keyof typeof routes)=>routes[key])('list')
+Infer a literal HTTP method | ((method:typeof routes.create.method)=>method)('POST')
+Build a route with a required parameter | ((id:number):string=>'/jobs/'+encodeURIComponent(String(id)))(7)
+Encode a typed query object | ((q:{page:number;tag:string})=>new URLSearchParams({page:String(q.page),tag:q.tag}).toString())({page:2,tag:'web apps'})
+Select routes matching a method | ((method:Route['method'])=>Object.values(routes).filter(r=>r.method===method))('GET')
+Build a typed redirect result | ((path:string):{status:302;location:string}=>({status:302,location:path}))('/jobs')
+Represent a validated response union | ((ok:boolean):{status:200;data:string[]}|{status:404;error:string}=>ok?{status:200,data:['api']}:{status:404,error:'Missing'})(true)
+Decode an optional route segment | ((parts:readonly string[])=>parts.at(1)??'index')(['jobs'])
+Match route templates by segments | ((parts:string[]):parts is [string,string]=>parts.length===2)('jobs/7'.split('/'))
+Create a route-specific body contract | (()=>{type Bodies={create:{name:string};list:undefined};const body:Bodies['create']={name:'build'};return body})()
+[Immutable updates]
+type Item=Readonly<{id:number;label:string}>;const items:readonly Item[]=[{id:1,label:'one'},{id:2,label:'two'}];
+Append to a readonly list | [...items,{id:3,label:'three'} satisfies Item]
+Replace a matching record immutably | items.map(item=>item.id===2?{...item,label:'updated'}:item)
+Remove a record by key | ((id:Item['id'])=>items.filter(item=>item.id!==id))(1)
+Insert at a known position | items.toSpliced(1,0,{id:3,label:'inserted'})
+Replace an item using with | items.with(0,{id:1,label:'new'})
+Reverse without mutating a readonly source | items.toReversed()
+Update a nested dictionary entry | (()=>{const state={byId:{1:items[0]}};return {...state,byId:{...state.byId,1:{...state.byId[1],label:'updated'}}}})()
+Freeze a public snapshot | Object.isFrozen(Object.freeze([...items]))
+Return an unchanged reference for a no-op | ((list:readonly Item[],id:number)=>list.some(v=>v.id===id)?list.filter(v=>v.id!==id):list)(items,9)===items
+Copy a mutable working list from an iterable | (<T>(source:Iterable<T>):T[]=>Array.from(source))(items).map(item=>item.label)

@@ -5,7 +5,7 @@ const site = 'https://js-helpers.vercel.app';
 const project = 'https://github.com/jp0624/js-helpers';
 const socialImage = site + '/images/dev-helpers-share.jpg';
 const dist = 'dist';
-const examples = JSON.parse(await readFile('src/examples.json', 'utf8'));
+const examples = (await Promise.all(['examples','catalog-sql','catalog-node','catalog-typescript'].map(async name => JSON.parse(await readFile('src/'+name+'.json','utf8'))))).flat();
 const home = await readFile(join(dist, 'index.html'), 'utf8');
 const stylesheet = home.match(/<link rel="stylesheet"[^>]+>/)?.[0];
 const themeScript = home.match(/<script>try\{document\.documentElement[^<]+<\/script>/)?.[0] ?? '';
@@ -16,7 +16,7 @@ if (!stylesheet || !themeScript || !home.includes('<!-- page-head -->')) {
 const escape = value => value.replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
-const slug = text => text.toLowerCase().replaceAll(' ', '-');
+const slug = text => text.toLowerCase().replaceAll('.', '').replaceAll(' ', '-');
 const languagePath = language => '/reference/' + slug(language) + '/';
 const examplePath = example => languagePath(example.language) + example.id + '/';
 const languages = [...new Set(examples.map(example => example.language))];
@@ -37,29 +37,32 @@ function pageHead({ title, description, path, schema, type = 'website' }) {
     meta('property', 'og:image', socialImage),
     meta('property', 'og:image:width', '1200'),
     meta('property', 'og:image:height', '630'),
-    meta('property', 'og:image:alt', 'Brushed copper ribbon draped over charcoal blocks'),
+    meta('property', 'og:image:alt', 'Copper light along a black server aisle'),
     meta('name', 'twitter:card', 'summary_large_image'),
     meta('name', 'twitter:title', title),
     meta('name', 'twitter:description', description),
     meta('name', 'twitter:image', socialImage),
-    meta('name', 'twitter:image:alt', 'Brushed copper ribbon draped over charcoal blocks'),
+    meta('name', 'twitter:image:alt', 'Copper light along a black server aisle'),
     '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', ...schema }).replaceAll('<', '\\u003c') + '</script>',
   ].join('\n');
 }
 
-const homepageDescription = 'Search ' + examples.length + ' practical JavaScript, Python, CSS and Tailwind CSS examples. Read source code, inspect outputs, and try live layout previews.';
+const homepageDescription = 'Search ' + examples.length + ' practical JavaScript, Python, CSS, Tailwind CSS, SQL, Node.js and TypeScript examples. Read source code, inspect outputs, and try live layout previews.';
 await writeFile(join(dist, 'index.html'), home.replace('<!-- page-head -->', pageHead({
-  title: 'Dev Helpers | JavaScript, Python, CSS & Tailwind Examples',
+  title: 'Dev Helpers | Code Snippets for Web, Server & SQL',
   description: homepageDescription,
   path: '/',
   schema: { '@type': 'WebSite', name: 'Dev Helpers', url: site + '/', description: homepageDescription, inLanguage: 'en' },
 })));
 
 const referenceArt = {
-  JavaScript: { logo: 'javascript', image: 'copper-prism' },
-  Python: { logo: 'python', image: 'copper-filaments' },
-  CSS: { logo: 'css', image: 'copper-discs' },
-  'Tailwind CSS': { logo: 'tailwindcss', image: 'copper-rails' },
+  SQL: { logo: 'sqlite', image: 'compute-chamber' },
+  'Node.js': { logo: 'nodejs', image: 'rack-terminal' },
+  TypeScript: { logo: 'typescript', image: 'developer-console' },
+  JavaScript: { logo: 'javascript', image: 'developer-console' },
+  Python: { logo: 'python', image: 'server-aisle' },
+  CSS: { logo: 'css', image: 'compute-board' },
+  'Tailwind CSS': { logo: 'tailwindcss', image: 'patch-panel' },
 };
 
 function referenceHero(language, description, example) {
@@ -72,7 +75,7 @@ function referenceHero(language, description, example) {
     '<img class="language-art" alt="" width="1536" height="1024" fetchpriority="high" src="/images/' + image + '.webp" srcset="/images/' + image + '-small.webp 768w, /images/' + image + '.webp 1536w" sizes="100vw">' +
     '<div class="language-hero-inner"><div class="language-copy"><nav aria-label="Breadcrumb"><a href="/">Dev Helpers</a> / ' + trail + '</nav>' +
     '<h1>' + escape(title) + '</h1><p>' + escape(description) + '</p></div>' +
-    '<div class="language-emblem" aria-hidden="true"><img src="/images/languages/' + logo + '.svg" alt="" width="96" height="96"></div></div></section>';
+    '<div class="language-emblem" aria-hidden="true"><img src="/images/languages/' + logo + '-scene.svg" alt="" width="400" height="240"></div></div></section>';
 }
 
 const paths = ['/'];

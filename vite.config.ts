@@ -16,6 +16,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          const catalog = id.match(/\/src\/(catalog-[a-z]+)\.json$/);
+          if (catalog) return catalog[1];
           if (id.endsWith('/src/examples.json')) return 'example-catalog';
         },
       },

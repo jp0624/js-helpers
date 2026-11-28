@@ -1,0 +1,300 @@
+[POSIX paths]
+import { posix as path } from 'node:path';
+Join path segments | path.join('assets','icons','save.svg')
+Resolve an absolute path | path.resolve('/srv','../etc','demo')
+Normalize dot segments | path.normalize('/app/tmp/../config/')
+Extract a filename | path.basename('/tmp/report.csv')
+Remove a known extension | path.basename('/tmp/report.csv','.csv')
+Find the containing folder | path.dirname('/etc/app/config.json')
+Read a file extension | path.extname('.env.local')
+Calculate a relative path | path.relative('/srv/www','/srv/assets/icon.svg')
+Split a path into fields | path.parse('/var/log/app.log')
+Build a path from fields | path.format({dir:'/data',name:'report',ext:'.csv'})
+[Text encoding]
+import { Buffer, isUtf8, isAscii } from 'node:buffer';
+Measure UTF-8 storage | Buffer.byteLength('café','utf8')
+Encode text as Base64 | Buffer.from('hello').toString('base64')
+Decode Base64 text | Buffer.from('aGVsbG8=','base64').toString()
+Encode URL-safe Base64 | Buffer.from([251,255]).toString('base64url')
+Decode hexadecimal bytes | [...Buffer.from('ff0a','hex')]
+Render a hex dump | Buffer.from('ABC').toString('hex')
+Decode UTF-16LE text | Buffer.from([65,0,66,0]).toString('utf16le')
+Validate a UTF-8 payload | isUtf8(Buffer.from([0xc3,0xa9]))
+Detect ASCII-only bytes | isAscii(Buffer.from('café'))
+Round-trip a serialized buffer | Buffer.from(Buffer.from('ok').toJSON()).toString()
+[Binary buffers]
+import { Buffer } from 'node:buffer';
+Allocate a filled buffer | [...Buffer.alloc(4,0xab)]
+Join binary chunks | Buffer.concat([Buffer.from('a'),Buffer.from('b')]).toString()
+Compare binary payloads | Buffer.from('AB').equals(Buffer.from([65,66]))
+Locate a byte offset | Buffer.from('header:data').indexOf(58)
+Find the last delimiter | Buffer.from('a/b/c').lastIndexOf('/')
+Read an unsigned network integer | Buffer.from([1,2]).readUInt16BE()
+Read a signed little-endian value | Buffer.from([254,255]).readInt16LE()
+Swap byte order in pairs | [...Buffer.from([1,2,3,4]).swap16()]
+Inspect a shared buffer slice | Buffer.from('header-body').subarray(7).toString()
+Write a 32-bit integer | (()=>{const bytes=Buffer.alloc(4);bytes.writeUInt32BE(65537);return bytes.toString('hex')})()
+[URLs]
+import { URL, domainToASCII, domainToUnicode, pathToFileURL, fileURLToPath } from 'node:url';
+Resolve a relative URL | new URL('../logo.svg','https://example.org/docs/start/').href
+Read a URL origin | new URL('https://example.org:8443/a').origin
+Normalize a default port | new URL('https://example.org:443/a').href
+Separate a URL fragment | new URL('https://example.org/doc#usage').hash.slice(1)
+Validate a URL before parsing | URL.canParse('/help','https://example.org')
+Safely parse malformed input | URL.parse('broken url')
+Encode an international domain | domainToASCII('café.example')
+Decode an international domain | domainToUnicode('xn--caf-dma.example')
+Encode a filename as a URL | pathToFileURL('/tmp/report #1.txt',{windows:false}).href
+Decode a file URL to a path | fileURLToPath('file:///tmp/report%20one.txt',{windows:false})
+[Query parameters]
+import { URLSearchParams } from 'node:url';
+Read a repeated parameter | new URLSearchParams('tag=a&tag=b').getAll('tag')
+Read a missing parameter | new URLSearchParams('a=1').get('page')
+Count parameter entries | new URLSearchParams('a=1&a=2').size
+Encode search form values | new URLSearchParams({q:'a & b'}).toString()
+Append a second value | (()=>{const p=new URLSearchParams('tag=a');p.append('tag','b');return p.toString()})()
+Replace repeated values | (()=>{const p=new URLSearchParams('n=1&n=2');p.set('n','3');return p.toString()})()
+Remove one matching value | (()=>{const p=new URLSearchParams('a=1&a=2');p.delete('a','1');return p.toString()})()
+Sort query keys | (()=>{const p=new URLSearchParams('z=1&a=3');p.sort();return p.toString()})()
+Test an exact parameter pair | new URLSearchParams('page=2').has('page','2')
+Iterate decoded parameter entries | [...new URLSearchParams('city=New+York&zip=10001')]
+[Assertions]
+import assert from 'node:assert/strict';
+Check strict equality | (assert.equal(2+2,4),'passed')
+Compare nested objects | (assert.deepEqual({a:[1]},{a:[1]}),'passed')
+Match text against a pattern | (assert.match('item-123',/^item-\d+$/),'passed')
+Reject a forbidden pattern | (assert.doesNotMatch('clean',/error/i),'passed')
+Test a synchronous error class | (assert.throws(()=>JSON.parse('!'),SyntaxError),'passed')
+Test a rejected promise | (await assert.rejects(Promise.reject(new RangeError('low')),RangeError),'passed')
+Verify a callback succeeds | (assert.doesNotThrow(()=>JSON.parse('[]')),'passed')
+Verify asynchronous success | (await assert.doesNotReject(async()=>42),'passed')
+Check an error-first callback result | (assert.ifError(null),'passed')
+Inspect assertion diagnostics | (()=>{try{assert.equal(1,2)}catch(error){return [error.code,error.actual,error.expected]}})()
+[Events]
+import { EventEmitter, once, getEventListeners } from 'node:events'; const bus=new EventEmitter();
+Deliver a payload | (()=>{let result;bus.on('value',v=>result=v);bus.emit('value',42);return result})()
+Subscribe only once | (()=>{let count=0;bus.once('tick',()=>count++);bus.emit('tick');bus.emit('tick');return count})()
+Await an event | await (async()=>{const result=once(bus,'ready');bus.emit('ready','ok');return result})()
+Count registered listeners | bus.on('change',()=>{}).listenerCount('change')
+List active event names | bus.on('save',()=>{}).on('load',()=>{}).eventNames()
+Remove one listener | (()=>{const fn=()=>{};bus.on('tick',fn).off('tick',fn);return bus.listenerCount('tick')})()
+Prepend a listener | (()=>{const log=[];bus.on('tick',()=>log.push('last')).prependListener('tick',()=>log.push('first'));bus.emit('tick');return log})()
+Inspect EventTarget subscribers | (()=>{const target=new EventTarget();target.addEventListener('tick',()=>{});return getEventListeners(target,'tick').length})()
+Detect an unhandled event name | bus.emit('unknown')
+Inspect a once wrapper | bus.once('ready',()=>{}).rawListeners('ready')[0].listener instanceof Function
+[Streams]
+import { Readable, Writable, Transform, PassThrough, isReadable, isWritable } from 'node:stream'; import { text, json, arrayBuffer } from 'node:stream/consumers'; import { pipeline, finished } from 'node:stream/promises';
+Collect text chunks | await text(Readable.from(['Node',' streams']))
+Parse a streamed JSON document | await json(Readable.from(['{"n":','7}']))
+Collect a binary stream | [...new Uint8Array(await arrayBuffer(Readable.from([Buffer.from([1,2])])))]
+Map stream records | await Readable.from([2,3]).map(n=>n*n).toArray()
+Filter stream records | await Readable.from([1,2,3]).filter(n=>n%2).toArray()
+Take a bounded stream prefix | await Readable.from([1,2,3]).take(2).toArray()
+Count a stream with reduce | await Readable.from([2,3,4]).reduce((sum,n)=>sum+n,0)
+Pipe text through a transform | await text(Readable.from(['ab']).pipe(new Transform({transform(chunk,enc,done){done(null,chunk.toString().toUpperCase())}})))
+Wait for a writable pipeline | await (async()=>{let count=0;await pipeline(Readable.from(['a','b']),new Writable({write(c,e,done){count+=c.length;done()}}));return count})()
+Identify duplex capabilities | (()=>{const stream=new PassThrough();return [isReadable(stream),isWritable(stream)]})()
+[Compression]
+import * as z from 'node:zlib'; const data=Buffer.from('sample sample sample');
+Round-trip gzip | z.gunzipSync(z.gzipSync(data)).toString()
+Round-trip deflate | z.inflateSync(z.deflateSync(data)).toString()
+Use raw deflate | z.inflateRawSync(z.deflateRawSync(data)).toString()
+Use Brotli compression | z.brotliDecompressSync(z.brotliCompressSync(data)).toString()
+Auto-detect gzip input | z.unzipSync(z.gzipSync(data)).toString()
+Set compression level | z.gunzipSync(z.gzipSync(data,{level:1})).equals(data)
+Use a compression dictionary | (()=>{const dictionary=Buffer.from('sample');return z.inflateSync(z.deflateSync(data,{dictionary}),{dictionary}).toString()})()
+Limit decompressed output size | (()=>{try{z.gunzipSync(z.gzipSync(data),{maxOutputLength:4})}catch(error){return error.code}})()
+Checksum bytes with CRC32 | z.crc32(data).toString(16)
+Continue a CRC32 across chunks | z.crc32('ple',z.crc32('sam'))===z.crc32('sample')
+[Utility functions]
+import * as util from 'node:util';
+Format a diagnostic message | util.format('%s: %d','jobs',3)
+Format an object without colours | util.inspect({count:2},{colors:false})
+Compare typed arrays deeply | util.isDeepStrictEqual(new Uint8Array([1]),new Uint8Array([1]))
+Promisify an error-first function | await util.promisify((a,b,done)=>done(null,a+b))(2,3)
+Convert a promise to a callback | await new Promise(resolve=>util.callbackify(async()=>42)((err,value)=>resolve(value)))
+Remove terminal colour escapes | util.stripVTControlCharacters('\u001b[32mready\u001b[0m')
+Parse an environment file string | util.parseEnv('MODE=test\nLIMIT=3')
+Check a value against a glob | (await import('node:path')).matchesGlob('src/app.ts','src/*.ts')
+Inspect nested depth selectively | util.inspect({a:{b:{c:1}}},{depth:1})
+Sort object keys for diagnostics | util.inspect({z:1,a:2},{sorted:true})
+[Runtime types]
+import { types } from 'node:util';
+Recognize a promise | types.isPromise(Promise.resolve(1))
+Recognize a map iterator | types.isMapIterator(new Map().keys())
+Recognize a typed array | types.isTypedArray(new Int16Array(2))
+Recognize a DataView | types.isDataView(new DataView(new ArrayBuffer(4)))
+Distinguish a Set from an array | types.isSet(new Set([1]))
+Recognize a regular expression | types.isRegExp(/node/i)
+Recognize a native error | types.isNativeError(new Error('sample'))
+Detect an async function | types.isAsyncFunction(async()=>1)
+Detect a generator function | types.isGeneratorFunction(function*(){yield 1})
+Distinguish an ArrayBuffer view | types.isArrayBufferView(Buffer.from([1]))
+[SQLite in Node]
+import { DatabaseSync } from 'node:sqlite'; const db=new DatabaseSync(':memory:');db.exec("CREATE TABLE jobs(id INTEGER PRIMARY KEY, name TEXT); INSERT INTO jobs(name) VALUES ('build'), ('test')");
+Read the first matching row | db.prepare('SELECT name FROM jobs WHERE id=?').get(2)
+Read all rows in order | db.prepare('SELECT name FROM jobs ORDER BY id').all()
+Bind a named parameter | db.prepare('SELECT id FROM jobs WHERE name=:name').get({name:'test'})
+Iterate a result set | [...db.prepare('SELECT id FROM jobs ORDER BY id').iterate()]
+Inspect an insert result | db.prepare('INSERT INTO jobs(name) VALUES (?)').run('ship').lastInsertRowid
+Count affected rows | db.prepare('UPDATE jobs SET name=? WHERE id=?').run('compile',1).changes
+Register a SQL function | (db.function('twice',n=>n*2),db.prepare('SELECT twice(3) AS n').get())
+Read large integers exactly | (()=>{const stmt=db.prepare('SELECT 9007199254740993 AS n');stmt.setReadBigInts(true);return stmt.get().n.toString()})()
+Inspect column metadata | db.prepare('SELECT name FROM jobs').columns().map(c=>c.name)
+Roll back a transaction | (db.exec("BEGIN; DELETE FROM jobs; ROLLBACK"),db.prepare('SELECT COUNT(*) AS n FROM jobs').get())
+[File URLs and Windows paths]
+import { win32 as path } from 'node:path';
+Extract a drive root | path.parse('C:/docs/file.txt').root
+Detect a drive-absolute path | path.isAbsolute('C:/work')
+Detect a drive-relative path | path.isAbsolute('C:work')
+Normalize a mixed Windows path | path.normalize('C:/docs/../data/file')
+Join a Windows path on any OS | path.join('C:/','work','readme.md')
+Calculate a Windows relative path | path.relative('C:/assets','C:/assets/img/a.png')
+Identify a Windows path separator | path.sep
+Split a Windows PATH list | 'C:/bin;D:/tools'.split(path.delimiter)
+Compare Windows paths case-insensitively | path.relative('C:/Work','c:/work/readme')
+Extract a multi-dot Windows stem | path.basename('C:/backup/data.tar.gz','.tar.gz')
+[Command line options]
+import { parseArgs } from 'node:util';
+Parse a string option | parseArgs({args:['--name','Ada'],options:{name:{type:'string'}}}).values.name
+Parse a boolean flag | parseArgs({args:['--quiet'],options:{quiet:{type:'boolean'}}}).values.quiet
+Accept a short alias | parseArgs({args:['-v'],options:{verbose:{type:'boolean',short:'v'}}}).values
+Accumulate multiple values | parseArgs({args:['--tag','a','--tag','b'],options:{tag:{type:'string',multiple:true}}}).values
+Capture positional arguments | parseArgs({args:['build','main'],allowPositionals:true}).positionals
+Provide a default option | parseArgs({args:[],options:{format:{type:'string',default:'json'}}}).values
+Stop parsing options after a delimiter | parseArgs({args:['--','--draft'],allowPositionals:true}).positionals
+Read token kinds | parseArgs({args:['--ok','job'],options:{ok:{type:'boolean'}},allowPositionals:true,tokens:true}).tokens.map(t=>t.kind)
+Recognize an unknown option | (()=>{try{parseArgs({args:['--missing']})}catch(error){return error.code}})()
+Parse an inline option value | parseArgs({args:['--limit=4'],options:{limit:{type:'string'}}}).values.limit
+[File operations]
+import * as fs from 'node:fs/promises'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; const dir=await fs.mkdtemp(join(tmpdir(),'helpers-'));const file=join(dir,'note.txt');await fs.writeFile(file,'build');
+Read a UTF-8 file | await fs.readFile(file,'utf8')
+Append a line to a file | (await fs.appendFile(file,' done'),await fs.readFile(file,'utf8'))
+Read file metadata | (await fs.stat(file)).size
+List directory entries with types | (await fs.readdir(dir,{withFileTypes:true})).map(d=>[d.name,d.isFile()])
+Copy a file | (await fs.copyFile(file,join(dir,'copy')),await fs.readFile(join(dir,'copy'),'utf8'))
+Rename a file | (await fs.rename(file,join(dir,'new')),await fs.readdir(dir))
+Truncate a file | (await fs.truncate(file,2),await fs.readFile(file,'utf8'))
+Read part of a file by offset | await (async()=>{const handle=await fs.open(file);try{const bytes=Buffer.alloc(2);await handle.read(bytes,0,2,1);return bytes.toString()}finally{await handle.close()}})()
+Create nested folders | (await fs.mkdir(join(dir,'a','b'),{recursive:true}),(await fs.stat(join(dir,'a','b'))).isDirectory())
+Detect an exclusive-create conflict | await fs.writeFile(file,'again',{flag:'wx'}).then(()=>false,error=>error.code)
+[Async context]
+import { AsyncLocalStorage, AsyncResource, executionAsyncId } from 'node:async_hooks'; const context=new AsyncLocalStorage();
+Read a request context | context.run({id:7},()=>context.getStore().id)
+Read context outside a scope | context.getStore()??'no context'
+Restore an outer context | context.run('outer',()=>[context.run('inner',()=>context.getStore()),context.getStore()])
+Keep context across await | await context.run('request',async()=>{await Promise.resolve();return context.getStore()})
+Exit a context temporarily | context.run('active',()=>context.exit(()=>context.getStore()??'outside'))
+Capture context with snapshot | (()=>{const run=context.run('saved',()=>AsyncLocalStorage.snapshot());return run(()=>context.getStore())})()
+Bind a callback to its context | (()=>{const read=context.run('bound',()=>AsyncLocalStorage.bind(()=>context.getStore()));return read()})()
+Attach context to a resource | (()=>{const resource=context.run('resource',()=>new AsyncResource('job'));try{return resource.runInAsyncScope(()=>context.getStore())}finally{resource.emitDestroy()}})()
+Separate concurrent contexts | await Promise.all(['a','b'].map(id=>context.run(id,async()=>{await Promise.resolve();return context.getStore()})))
+Check the execution ID type | Number.isInteger(executionAsyncId())
+[Web response APIs]
+import { Blob } from 'node:buffer';
+Construct a JSON response | await Response.json({ready:true}).json()
+Read a response status | new Response(null,{status:204}).ok
+Decode a response body | await new Response('message').text()
+Clone a response before reading | await (async()=>{const r=new Response('twice');return Promise.all([r.clone().text(),r.text()])})()
+Set case-insensitive headers | new Headers({'X-Example':'ok'}).get('x-example')
+Read redirect location | Response.redirect('https://example.org/new',302).headers.get('location')
+Check whether a body was consumed | await (async()=>{const r=new Response('ok');await r.text();return r.bodyUsed})()
+Read a Blob response size | (await new Response(new Blob(['abc'])).blob()).size
+Build a request with a JSON body | await new Request('https://example.org/',{method:'POST',body:JSON.stringify({n:3})}).json()
+Read a multipart form field | await (async()=>{const f=new FormData();f.append('title','draft');return (await new Response(f).formData()).get('title')})()
+[Web streams]
+const source=()=>new ReadableStream({start(c){c.enqueue('a');c.enqueue('b');c.close()}});
+Read a chunk with a reader | (await source().getReader().read()).value
+Collect a web stream with for-await | await Array.fromAsync(source())
+Transform chunks to uppercase | await Array.fromAsync(source().pipeThrough(new TransformStream({transform(v,c){c.enqueue(v.toUpperCase())}})))
+Duplicate a stream with tee | await Promise.all(source().tee().map(branch=>Array.fromAsync(branch)))
+Count chunks in a writable sink | await (async()=>{let count=0;await source().pipeTo(new WritableStream({write(){count++}}));return count})()
+Release a reader lock | (()=>{const s=source();s.getReader().releaseLock();return s.locked})()
+Decode a stream of bytes | await Array.fromAsync(new Blob(['café']).stream().pipeThrough(new TextDecoderStream()))
+Encode a stream of strings | (await Array.fromAsync(source().pipeThrough(new TextEncoderStream()))).map(b=>[...b])
+Cancel a web stream | await (async()=>{let reason;const s=new ReadableStream({cancel(v){reason=v}});await s.cancel('finished');return reason})()
+Inspect pending write capacity | new WritableStream(undefined,{highWaterMark:4}).getWriter().desiredSize
+[Timers and cancellation]
+import { setTimeout as delay, setImmediate as immediate } from 'node:timers/promises';
+Resolve after a delay | await delay(1,'done')
+Yield to the next event-loop turn | await immediate('next')
+Cancel a wait with an AbortSignal | await delay(5,'ok',{signal:AbortSignal.abort()}).catch(error=>error.name)
+Read an abort reason | AbortSignal.abort('stopped').reason
+Combine cancellation sources | AbortSignal.any([new AbortController().signal,AbortSignal.abort('stop')]).reason
+Throw and catch an abort reason | (()=>{try{AbortSignal.abort(new Error('cancelled')).throwIfAborted()}catch(error){return error.message}})()
+Wait for a timeout signal | await (async()=>{const signal=AbortSignal.timeout(1);await delay(5);return signal.aborted})()
+Remove a timer from event-loop retention | (()=>{const timer=setTimeout(()=>{},100);timer.unref();const retained=timer.hasRef();clearTimeout(timer);return retained})()
+Cancel an immediate callback | (()=>{let fired=false;const handle=setImmediate(()=>fired=true);clearImmediate(handle);return fired})()
+Read one interval tick | await (async()=>{const {setInterval}=await import('node:timers/promises');for await(const tick of setInterval(1,'tick'))return tick})()
+[Diagnostics]
+import { channel, subscribe, unsubscribe } from 'node:diagnostics_channel'; const name='helpers:sample';const ch=channel(name);
+Read a diagnostic channel name | ch.name
+Check for subscribers | ch.hasSubscribers
+Collect a published payload | (()=>{const rows=[];ch.subscribe(v=>rows.push(v));ch.publish({id:7});return rows})()
+Observe the publishing channel | (()=>{let key;ch.subscribe((v,n)=>key=n);ch.publish(1);return key})()
+Unsubscribe a channel listener | (()=>{const fn=()=>{};subscribe(name,fn);unsubscribe(name,fn);return ch.hasSubscribers})()
+Compare channel instances | channel(name)===ch
+Use a symbol channel name | channel(Symbol.for('demo')).name.toString()
+Deliver to multiple listeners | (()=>{const rows=[];ch.subscribe(()=>rows.push(1));ch.subscribe(()=>rows.push(2));ch.publish(null);return rows})()
+Wrap work in a channel store | (()=>{let called=false;ch.runStores({id:2},()=>called=true);return called})()
+Skip preparing an unused event | ch.hasSubscribers?{expensive:'payload'}:'skipped'
+[Performance measurements]
+import { performance, createHistogram, PerformanceObserver } from 'node:perf_hooks';
+Record and look up a mark | (performance.mark('ready'),performance.getEntriesByName('ready')[0].entryType)
+Measure between explicit timestamps | performance.measure('phase',{start:3,end:8}).duration
+Attach details to a mark | performance.mark('load',{detail:{count:2}}).detail
+Clear a named mark | (performance.mark('start'),performance.clearMarks('start'),performance.getEntriesByName('start').length)
+Clear a named measure | (performance.measure('demo',{start:1,end:4}),performance.clearMeasures('demo'),performance.getEntriesByName('demo').length)
+List mark names chronologically | (performance.mark('a'),performance.mark('b'),performance.getEntriesByType('mark').map(e=>e.name))
+Check high-resolution clock monotonicity | (()=>{const start=performance.now();return performance.now()>=start})()
+Read histogram extremes | (()=>{const h=createHistogram();h.record(10);h.record(20);return [h.min,h.max]})()
+Calculate a histogram mean | (()=>{const h=createHistogram();h.record(2);h.record(8);return h.mean})()
+Discover observable entry types | PerformanceObserver.supportedEntryTypes.includes('measure')
+[Serialization]
+import { serialize, deserialize, Serializer, Deserializer } from 'node:v8'; const roundTrip=value=>deserialize(serialize(value));
+Serialize a Map | [...roundTrip(new Map([['ready',2]]))]
+Serialize a Set | [...roundTrip(new Set(['a','b']))]
+Preserve a Date | roundTrip(new Date('2026-01-01T00:00:00Z')).toISOString()
+Preserve a BigInt | roundTrip(9007199254740993n).toString()
+Preserve a typed array | [...roundTrip(new Uint16Array([1000,2000]))]
+Preserve a regular expression | roundTrip(/hello/gi).flags
+Preserve a cyclic reference | (()=>{const obj={};obj.self=obj;const copy=roundTrip(obj);return copy===copy.self})()
+Preserve shared references | (()=>{const value={n:1};const copy=roundTrip([value,value]);return copy[0]===copy[1]})()
+Serialize an undefined field | Object.hasOwn(roundTrip({count:undefined}),'count')
+Write and read an unsigned word | (()=>{const s=new Serializer();s.writeHeader();s.writeUint32(42);const d=new Deserializer(s.releaseBuffer());d.readHeader();return d.readUint32()})()
+[Runtime modules]
+import { builtinModules, isBuiltin, createRequire, syncBuiltinESMExports } from 'node:module'; import { pathToFileURL } from 'node:url';
+Identify a built-in module | isBuiltin('node:fs')
+Check a package-like name | isBuiltin('my-example-package')
+Filter built-ins by prefix | builtinModules.filter(name=>name.startsWith('stream/')).sort()
+Resolve a built-in with require | createRequire(import.meta.url).resolve('node:path')
+Resolve an ES module specifier | import.meta.resolve('node:events')
+Compare CJS and ESM built-ins | createRequire(import.meta.url)('node:path')===(await import('node:path')).default
+Inspect a module URL protocol | new URL(import.meta.url).protocol
+List a built-in module capability | typeof (await import('node:fs/promises')).readFile
+Reuse a cached module namespace | (await import('node:url'))===(await import('node:url'))
+Inspect the runtime module ABI | typeof process.versions.modules==='string'
+[Cryptographic primitives]
+import { createHash, createHmac, randomUUID, randomBytes, timingSafeEqual, generateKeyPairSync, sign, verify, createSecretKey } from 'node:crypto';
+Hash a UTF-8 string | createHash('sha256').update('demo').digest('hex')
+Hash chunks incrementally | createHash('sha256').update('a').update('b').digest('hex')===createHash('sha256').update('ab').digest('hex')
+Compute an HMAC for a fixture | createHmac('sha256','demo-key').update('message').digest('base64')
+Compare equal-length digest bytes | timingSafeEqual(Buffer.from([1,2]),Buffer.from([1,2]))
+Check a generated UUID format | /^[0-9a-f-]{36}$/i.test(randomUUID())
+Generate a fixed number of random bytes | randomBytes(16).length
+Inspect a secret-key object | createSecretKey(Buffer.alloc(32)).symmetricKeySize
+Verify an Ed25519 signature | (()=>{const {privateKey,publicKey}=generateKeyPairSync('ed25519');const data=Buffer.from('demo');return verify(null,data,publicKey,sign(null,data,privateKey))})()
+Copy an in-progress hash | (()=>{const h=createHash('sha256').update('base');return h.copy().update('a').digest('hex')!==h.copy().update('b').digest('hex')})()
+Request a binary digest | createHash('sha256').update('demo').digest().byteLength
+[Internationalization]
+const date=new Date('2026-01-02T13:30:00Z');
+Format a UTC date part | new Intl.DateTimeFormat('en',{timeZone:'UTC',day:'numeric'}).format(date)
+Resolve a formatter time zone | new Intl.DateTimeFormat('en',{timeZone:'UTC'}).resolvedOptions().timeZone
+Format decimal units | new Intl.NumberFormat('en',{style:'unit',unit:'kilometer'}).format(3)
+Format a percentage | new Intl.NumberFormat('en',{style:'percent'}).format(.125)
+Sort file labels numerically | ['v10','v2','v1'].sort(new Intl.Collator('en',{numeric:true}).compare)
+Find a regional language name | new Intl.DisplayNames(['en'],{type:'language'}).of('fr')
+Select an ordinal suffix category | new Intl.PluralRules('en',{type:'ordinal'}).select(22)
+Format a conjunction list | new Intl.ListFormat('en',{style:'long',type:'conjunction'}).format(['SQL','CSS','JS'])
+Compare accented text at base sensitivity | new Intl.Collator('en',{sensitivity:'base'}).compare('café','cafe')
+Count grapheme clusters | [...new Intl.Segmenter('en',{granularity:'grapheme'}).segment('a👩‍💻')].length

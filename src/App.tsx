@@ -1,16 +1,23 @@
 import {useEffect,useMemo,useState} from 'react';
 import data from './examples.json';
+import sql from './catalog-sql.json';
+import node from './catalog-node.json';
+import typescript from './catalog-typescript.json';
 import previewUrl from './style-previews.json?url';
 import './App.css';
 type Example={id:string;language:string;category:string;title:string;description:string;code:string;output:string;source:string;legacy?:boolean};
-const examples: Example[] = data;
+const examples: Example[] = [...data, ...sql, ...node, ...typescript];
 const languages = {
   JavaScript: { short: 'JS', runtime: 'Node.js 24', extension: '.mjs', note: 'Run with Node.js 24. Examples use built-in APIs.' },
   Python: { short: 'PY', runtime: 'Python 3.11+', extension: '.py', note: 'Run with Python 3.11 or later. Standard library only.' },
   CSS: { short: 'CSS', runtime: 'Native CSS', extension: '.html', note: 'Open the downloaded HTML file in a modern browser.' },
   'Tailwind CSS': { short: 'TW', runtime: 'Tailwind CSS 4', extension: '.html', note: 'Use the markup in a Tailwind CSS 4 project, or open the standalone HTML download.' },
+  SQL: { short: 'SQL', runtime: 'SQLite', extension: '.sql', note: 'Run this script in an empty SQLite 3.45+ database.' },
+  'Node.js': { short: 'Node', runtime: 'Node.js 24', extension: '.mjs', note: 'Save as an ES module and run with Node.js 24.' },
+  TypeScript: { short: 'TS', runtime: 'TypeScript 5.9+', extension: '.ts', note: 'Compile with TypeScript 5.9+ using strict mode, ESNext target and module, and forced module detection. Run the emitted JavaScript in Node.js 24.' },
 } as const;
 type Language = keyof typeof languages;
+const languageSlug = (name: Language) => name.toLowerCase().replaceAll('.', '').replaceAll(' ', '-');
 const params = new URLSearchParams(location.search);
 const initialExample = examples.find(example => example.id === params.get('example'));
 const initialLanguage = initialExample?.language as Language | undefined;
@@ -25,12 +32,12 @@ function Artwork({ name, priority = false, onLoad }: { name: string; priority?: 
  return <img className="parallax-art" src={'/images/' + name + '.webp'} srcSet={'/images/' + name + '-small.webp 768w, /images/' + name + '.webp 1536w'} sizes="100vw" width={1536} height={1024} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} decoding="async" alt="" onLoad={onLoad} />;
 }
 const heroSlides = [
- 'copper-ribbon',
- 'copper-rings',
- 'copper-filaments',
- 'copper-prism',
- 'copper-rails',
- 'copper-discs',
+ 'server-aisle',
+ 'developer-console',
+ 'compute-board',
+ 'patch-panel',
+ 'rack-terminal',
+ 'compute-chamber',
 ];
 
 function Hero() {
@@ -72,8 +79,8 @@ function Hero() {
   </div>
   <div className="hero-content">
    <p className="eyebrow">DEVELOPER REFERENCE</p>
-   <h1 id="hero-title">Practical code.<br/><span>Ready to use.</span></h1>
-   <p className="intro">Search JavaScript, Python, CSS and Tailwind CSS examples. Inspect the output, preview responsive layouts, or download a snippet.</p>
+   <h1 id="hero-title">The code<br/><span>reference.</span></h1>
+   <p className="intro">Browse {examples.length.toLocaleString('en-CA')} snippets across seven languages and tools. Find a pattern, inspect its output, and take the code into your project.</p>
    <a className="hero-link" href="#library">Explore the library <span aria-hidden="true">↓</span></a>
   </div>
   <div className="hero-controls" role="group" aria-label="Hero imagery">
@@ -95,7 +102,7 @@ function jumpOnMobile(id: string) {
  }
 }
 const logoFiles: Record<Language, string> = {
- JavaScript: 'javascript', Python: 'python', CSS: 'css', 'Tailwind CSS': 'tailwindcss',
+ SQL: 'sqlite', 'Node.js': 'nodejs', TypeScript: 'typescript', JavaScript: 'javascript', Python: 'python', CSS: 'css', 'Tailwind CSS': 'tailwindcss',
 };
 
 function LanguageCardContent({ language }: { language: Language }) {
@@ -154,7 +161,7 @@ export default function App(){
  }
  return <><a className="skip-library" href="#library">Skip to examples</a><header><a className="brand" href="/"><span aria-hidden="true">⌘</span> dev<span className="brand-light">helpers</span></a><nav aria-label="Main"><a href="#library" className="nav-link">The library</a><a href="#reference" className="nav-link">Code reference</a><button className="theme-toggle" onClick={toggle} aria-label={dark ? 'Use light theme' : 'Use dark theme'} title={dark ? 'Use light theme' : 'Use dark theme'}><ThemeIcon dark={dark} /></button></nav></header>
  <main className="library-layout"><Hero />
- <section id="library" className="library"><div className="library-head"><div><h2>Example library</h2></div><div className="language-tabs" role="group" aria-label="Language">{languageNames.map(lang=><button key={lang} aria-pressed={language===lang} onClick={()=>{setLanguage(lang);setCategory('All categories');setMessage('')}}><LanguageCardContent language={lang} /></button>)}</div></div>
+ <section id="library" className="library"><div className="library-head"><div><h2>Example library</h2></div><div className="language-tabs" role="group" aria-label="Language">{languageNames.map(lang=><button key={lang} aria-pressed={language===lang} onClick={()=>{setLanguage(lang);setQuery('');setCategory('All categories');setMessage('')}}><LanguageCardContent language={lang} /></button>)}</div></div>
  <div className="filters"><label className="search">⌕ <input aria-label="Search examples" value={query} onChange={e=>setQuery(e.target.value)} placeholder={"Search " + language + " examples…"}/></label><label className="category-select"><span className="sr-only">Category</span><select aria-label="Category" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><button className={onlySaved?'chosen':''} aria-pressed={onlySaved} onClick={()=>setOnlySaved(!onlySaved)}>☆ Saved ({examples.filter(e=>e.language===language && saved.includes(e.id)).length})</button></div>
  <div className="workspace"><aside id="example-results" tabIndex={-1}><div className="result-label">{filtered.length} EXAMPLES <span>{languages[language].runtime}</span></div><div className="results">{filtered.map(e=><button className={active?.id===e.id?'selected':''} key={e.id} onClick={()=>{setSelected(e.id);setMessage('');jumpOnMobile('example-reader')}} aria-pressed={active?.id===e.id}><span className="category">{e.category}</span><strong>{e.title}</strong>{saved.includes(e.id) && <small>★ Saved</small>}</button>)}{!filtered.length&&<p className="empty">No examples match. Try another term or clear your filters.</p>}</div></aside>
  <article className="detail" id="example-reader" tabIndex={-1}><button className="back-results" onClick={()=>jumpOnMobile('example-results')}>↑ Back to results</button>{active?<><div className="detail-head"><div><p className="eyebrow">{active.category}</p><h3>{active.title}</h3></div><button className="save" onClick={()=>bookmark(active.id)} aria-label={saved.includes(active.id)?'Remove saved example':'Save example'} aria-pressed={saved.includes(active.id)}>{saved.includes(active.id)?'★':'☆'}</button></div><p className="description">{active.description}</p><div className="code-toolbar"><span>{active.legacy ? 'original snippet' : 'example' + languages[language].extension}</span><div><button onClick={copy}>Copy code</button><button onClick={download} disabled={isStyleSection && !preview}>Download ↓</button></div></div><pre className="code" tabIndex={0} aria-label="Example code"><code>{active.code}</code></pre>{isStyleSection && <section className="example-preview" aria-label="Live preview">
@@ -164,7 +171,7 @@ export default function App(){
  {preview ? <div className="preview-viewport"><iframe key={active.id} title={active.title + ' preview'} sandbox="" srcDoc={preview} style={{width: previewWidth}} /></div>
  : previewError ? <p className="description" role="status">The preview couldn't load. <button onClick={() => {setPreviewError(false); setPreviewAttempt(attempt => attempt + 1)}}>Retry preview</button></p>
  : <p className="description" role="status">Loading preview…</p>}
- </section>}{active.output&&<div className="output"><p className="eyebrow">OUTPUT</p><pre>{active.output}</pre></div>}<a className="reader-link" href={'/reference/' + language.toLowerCase().replaceAll(' ', '-') + '/' + active.id + '/'}>Open reference page ↗</a><p className="runtime-note">{active.legacy?'Original source preserved; React fragments need their original component context.':languages[language].note}</p><p role="status" className="feedback">{message}</p></>:<div className="empty"><h3>A fresh search?</h3><p>Clear the search or choose another category.</p><button onClick={()=>{setQuery('');setCategory('All categories');setOnlySaved(false)}}>Reset filters</button></div>}</article></div></section>
- <section id="reference" className="reference-banner parallax-panel"><Artwork name="copper-traces" /><div className="reference-content"><p className="eyebrow">CODE REFERENCE</p><h2>Browse by language</h2><nav className="language-tabs" aria-label="Reference languages">{languageNames.map(name => <a key={name} href={'/reference/' + name.toLowerCase().replaceAll(' ', '-') + '/'}><LanguageCardContent language={name} /></a>)}</nav></div></section>
+ </section>}{active.output&&<div className="output"><p className="eyebrow">OUTPUT</p><pre>{active.output}</pre></div>}<a className="reader-link" href={'/reference/' + languageSlug(language) + '/' + active.id + '/'}>Open reference page ↗</a><p className="runtime-note">{active.legacy?'Original source preserved; React fragments need their original component context.':languages[language].note}</p><p role="status" className="feedback">{message}</p></>:<div className="empty"><h3>A fresh search?</h3><p>Clear the search or choose another category.</p><button onClick={()=>{setQuery('');setCategory('All categories');setOnlySaved(false)}}>Reset filters</button></div>}</article></div></section>
+ <section id="reference" className="reference-banner parallax-panel"><Artwork name="compute-board" /><div className="reference-content"><p className="eyebrow">CODE REFERENCE</p><h2>Browse by language</h2><nav className="language-tabs" aria-label="Reference languages">{languageNames.map(name => <a key={name} href={'/reference/' + languageSlug(name) + '/'}><LanguageCardContent language={name} /></a>)}</nav></div></section>
  <footer><span>Dev Helpers</span><span>{examples.length} examples, including {archivedCount} from the original JavaScript Field Guide.</span><a href="https://github.com/jp0624/js-helpers" target="_blank" rel="noreferrer">View repository ↗</a></footer></main></>
 }
