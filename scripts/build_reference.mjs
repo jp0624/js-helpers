@@ -1,11 +1,13 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { componentDocument } from '../src/component-document.mjs';
+const componentShell = await readFile('src/component-shell.html','utf8');
 const site = 'https://js-helpers.vercel.app';
 const project = 'https://github.com/jp0624/js-helpers';
 const socialImage = site + '/images/dev-helpers-share.jpg';
 const dist = 'dist';
-const examples = (await Promise.all(['examples','catalog-sql','catalog-node','catalog-typescript'].map(async name => JSON.parse(await readFile('src/'+name+'.json','utf8'))))).flat();
+const examples = (await Promise.all(['examples','catalog-sql','catalog-node','catalog-typescript','catalog-components'].map(async name => JSON.parse(await readFile('src/'+name+'.json','utf8'))))).flat();
 const home = await readFile(join(dist, 'index.html'), 'utf8');
 const stylesheet = home.match(/<link rel="stylesheet"[^>]+>/)?.[0];
 const themeScript = home.match(/<script>try\{document\.documentElement[^<]+<\/script>/)?.[0] ?? '';
@@ -47,7 +49,7 @@ function pageHead({ title, description, path, schema, type = 'website' }) {
   ].join('\n');
 }
 
-const homepageDescription = 'Search ' + examples.length + ' practical JavaScript, Python, CSS, Tailwind CSS, SQL, Node.js and TypeScript examples. Read source code, inspect outputs, and try live layout previews.';
+const homepageDescription = 'Search ' + examples.length + ' practical JavaScript, Python, CSS, Tailwind CSS, SQL, Node.js TypeScript and responsive UI component examples. Read source code, inspect outputs, and try live layout previews.';
 await writeFile(join(dist, 'index.html'), home.replace('<!-- page-head -->', pageHead({
   title: 'Dev Helpers | Code Snippets for Web, Server & SQL',
   description: homepageDescription,
@@ -56,6 +58,7 @@ await writeFile(join(dist, 'index.html'), home.replace('<!-- page-head -->', pag
 })));
 
 const referenceArt = {
+  'UI Components': { logo:'components', image:'developer-console' },
   SQL: { logo: 'sqlite', image: 'compute-chamber' },
   'Node.js': { logo: 'nodejs', image: 'rack-terminal' },
   TypeScript: { logo: 'typescript', image: 'developer-console' },
@@ -65,17 +68,22 @@ const referenceArt = {
   'Tailwind CSS': { logo: 'tailwindcss', image: 'patch-panel' },
 };
 
+const counts = new Map(languages.map(name=>[name,examples.filter(e=>e.language===name).length]));
+const topicsByLanguage = new Map(languages.map(name => [name,[...new Set(examples.filter(e=>e.language===name).map(e=>e.category))]]));
 function referenceHero(language, description, example) {
   const { logo, image } = referenceArt[language];
   const title = example ? example.title : language + ' code examples';
   const trail = example
-    ? '<a href="' + languagePath(language) + '">' + escape(language) + '</a> / ' + escape(example.category)
+    ? '<a href="' + languagePath(language) + '">' + escape(language) + '</a> / <a href="'+languagePath(language)+'#topic-'+topicsByLanguage.get(language).indexOf(example.category)+'">'+escape(example.category)+'</a> / <span aria-current="page">'+escape(example.title)+'</span>'
     : escape(language);
+  const buttons = '<nav class="language-tabs reference-switcher" aria-label="Reference sections">' + languages.map(name =>
+    '<a href="'+languagePath(name)+'"'+(name===language ? ' aria-current="'+(example?'location':'page')+'"' : '')+'><b aria-hidden="true"><img width="28" height="28" alt="" src="/images/languages/'+referenceArt[name].logo+'.svg"></b><span>'+escape(name)+'</span><small>'+counts.get(name)+' examples</small></a>'
+  ).join('')+'</nav>';
   return '<section class="language-hero' + (example ? ' compact' : '') + '">' +
     '<img class="language-art" alt="" width="1536" height="1024" fetchpriority="high" src="/images/' + image + '.webp" srcset="/images/' + image + '-small.webp 768w, /images/' + image + '.webp 1536w" sizes="100vw">' +
-    '<div class="language-hero-inner"><div class="language-copy"><nav aria-label="Breadcrumb"><a href="/">Dev Helpers</a> / ' + trail + '</nav>' +
+    '<div class="language-hero-inner"><div class="language-copy">'+(example ? '<a class="snippet-back" data-reference-back href="'+languagePath(language)+'#topic-'+topicsByLanguage.get(language).indexOf(example.category)+'">← Back</a>' : '')+'<nav aria-label="Breadcrumb"><a href="/">Dev Helpers</a> / ' + trail + '</nav>' +
     '<h1>' + escape(title) + '</h1><p>' + escape(description) + '</p></div>' +
-    '<div class="language-emblem" aria-hidden="true"><img src="/images/languages/' + logo + '-scene.svg" alt="" width="400" height="240"></div></div></section>';
+    '<div class="language-emblem" aria-hidden="true"><img src="/images/languages/' + logo + '-scene.svg" alt="" width="400" height="240"></div></div></section>' + buttons;
 }
 
 const paths = ['/'];
@@ -90,7 +98,7 @@ async function writePage(metadata, hero, article) {
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
     stylesheet,
     pageHead(metadata),
-    '</head><body>',
+    '<script defer src="/reference-history.js"></script></head><body>',
     '<header><a class="brand" href="/">Dev <span class="brand-light">Helpers</span></a><a href="/#library">Open library</a></header>',
     '<main class="reference-layout">' + hero + '<div class="reference-page">' + article + '</div></main>',
     '</body></html>',
@@ -129,9 +137,7 @@ for (const language of languages) {
       breadcrumbs(language),
     ] },
   }, referenceHero(language, description),
-    '<nav aria-label="Other languages">' + languages.filter(item => item !== language).map(item =>
-      '<a href="' + languagePath(item) + '">' + escape(item) + '</a>').join(' · ') +
-    '</nav><details class="topic-index"><summary>Jump to a topic</summary><nav aria-label="Topics">' + topicIndex + '</nav></details>' + groups);
+    '<details class="topic-index"><summary>Jump to a topic</summary><nav aria-label="Topics">' + topicIndex + '</nav></details>' + groups);
 
   for (const example of entries) {
     const path = examplePath(example);
@@ -145,7 +151,8 @@ for (const language of languages) {
       ] },
     }, referenceHero(language, example.description, example), '<article>' +
       '<p><a href="/?example=' + encodeURIComponent(example.id) + '#library">Open this example in the interactive library</a></p>' +
-      '<h2>Source code</h2><pre class="code" tabindex="0"><code>' + escape(example.code) + '</code></pre>' +
+      (language==='UI Components' ? '<h2>Live preview</h2><iframe class="reference-preview" loading="lazy" title="'+escape(example.title)+' preview" sandbox="allow-scripts allow-modals allow-downloads" srcdoc="'+escape(componentDocument(componentShell,example))+'"></iframe>' : '') +
+      '<h2>Source code</h2><pre class="code" tabindex="0"><code>' + escape(example.language==='UI Components' ? componentDocument(componentShell,example) : example.code) + '</code></pre>' +
       (example.output ? '<h2>Sample output</h2><pre class="code" tabindex="0">' + escape(example.output) + '</pre>' : '') +
       '</article>');
   }

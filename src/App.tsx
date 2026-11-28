@@ -1,13 +1,17 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useState} from 'react';
 import data from './examples.json';
 import sql from './catalog-sql.json';
 import node from './catalog-node.json';
 import typescript from './catalog-typescript.json';
+import components from './catalog-components.json';
+import shell from './component-shell.html?raw';
+import {componentDocument} from './component-document.mjs';
 import previewUrl from './style-previews.json?url';
 import './App.css';
 type Example={id:string;language:string;category:string;title:string;description:string;code:string;output:string;source:string;legacy?:boolean};
-const examples: Example[] = [...data, ...sql, ...node, ...typescript];
+const examples: Example[] = [...data, ...sql, ...node, ...typescript, ...components];
 const languages = {
+  'UI Components': {short: 'UI', runtime: 'HTML & CSS', extension: '.html', note: 'Download the standalone HTML file to try the component in your browser.'},
   JavaScript: { short: 'JS', runtime: 'Node.js 24', extension: '.mjs', note: 'Run with Node.js 24. Examples use built-in APIs.' },
   Python: { short: 'PY', runtime: 'Python 3.11+', extension: '.py', note: 'Run with Python 3.11 or later. Standard library only.' },
   CSS: { short: 'CSS', runtime: 'Native CSS', extension: '.html', note: 'Open the downloaded HTML file in a modern browser.' },
@@ -80,7 +84,7 @@ function Hero() {
   <div className="hero-content">
    <p className="eyebrow">DEVELOPER REFERENCE</p>
    <h1 id="hero-title">The code<br/><span>reference.</span></h1>
-   <p className="intro">Browse {examples.length.toLocaleString('en-CA')} snippets across seven languages and tools. Find a pattern, inspect its output, and take the code into your project.</p>
+   <p className="intro">Browse {examples.length.toLocaleString('en-CA')} snippets across eight reference sections. Find a pattern, inspect its output, and take the code into your project.</p>
    <a className="hero-link" href="#library">Explore the library <span aria-hidden="true">↓</span></a>
   </div>
   <div className="hero-controls" role="group" aria-label="Hero imagery">
@@ -102,7 +106,7 @@ function jumpOnMobile(id: string) {
  }
 }
 const logoFiles: Record<Language, string> = {
- SQL: 'sqlite', 'Node.js': 'nodejs', TypeScript: 'typescript', JavaScript: 'javascript', Python: 'python', CSS: 'css', 'Tailwind CSS': 'tailwindcss',
+ 'UI Components': 'components', SQL: 'sqlite', 'Node.js': 'nodejs', TypeScript: 'typescript', JavaScript: 'javascript', Python: 'python', CSS: 'css', 'Tailwind CSS': 'tailwindcss',
 };
 
 function LanguageCardContent({ language }: { language: Language }) {
@@ -112,12 +116,52 @@ function LanguageCardContent({ language }: { language: Language }) {
   <small>{examples.filter(example => example.language === language).length} examples</small>
  </>;
 }
-const languageNames = Object.keys(languages) as Language[];
+const languageNames = [...new Set(examples.map(e=>e.language as Language))];
 const archivedCount = examples.filter(example => example.legacy).length;
 export default function App(){
  const [language,setLanguage]=useState<Language>(initialLanguage ?? 'JavaScript'),[category,setCategory]=useState('All categories'),[query,setQuery]=useState(''),[selected,setSelected]=useState(initialExample?.id ?? 'javascript-1'),[dark,setDark]=useState(()=>document.documentElement.dataset.theme==='dark'),[message,setMessage]=useState(''),[onlySaved,setOnlySaved]=useState(false);
  const [saved,setSaved]=useState<string[]>(()=>{try{const stored=JSON.parse(localStorage.getItem('devhelpers.saved')||'[]');return Array.isArray(stored)?stored:[]}catch{return []}});
  const [previewWidth, setPreviewWidth] = useState('100%');
+ const [restoreVersion, setRestoreVersion] = useState(0);
+ useLayoutEffect(() => {
+  const capture = (event: Event) => {
+   (event as CustomEvent).detail.library = {language, category, query, selected, onlySaved, previewWidth};
+  };
+  window.addEventListener('reference:capture',capture);
+  return () => window.removeEventListener('reference:capture',capture);
+ }, [language, category, query, selected, onlySaved, previewWidth]);
+ useLayoutEffect(() => {
+  function loadEntry() {
+   const previous = history.state?.returnView?.library;
+   const linked = examples.find(e => e.id === new URLSearchParams(location.search).get('example'));
+   setLanguage(previous?.language ?? linked?.language ?? 'JavaScript');
+   setCategory(previous?.category ?? 'All categories');
+   setQuery(previous?.query ?? '');
+   setSelected(previous?.selected ?? linked?.id ?? 'javascript-1');
+   setOnlySaved(previous?.onlySaved ?? false);
+   setPreviewWidth(previous?.previewWidth ?? '100%');
+   setMessage('');
+   setRestoreVersion(v=>v+1);
+  }
+  if(history.state?.returnView?.library) loadEntry();
+  window.addEventListener('popstate',loadEntry);
+  return () => window.removeEventListener('popstate',loadEntry);
+ }, []);
+ useLayoutEffect(() => {
+  if(!restoreVersion) return;
+  const frame=requestAnimationFrame(()=>window.dispatchEvent(new Event('reference:restore')));
+  return ()=>cancelAnimationFrame(frame);
+ },[restoreVersion]);
+ function openSnippet(id:string) {
+  window.dispatchEvent(new Event('reference:save'));
+  const url=new URL(location.href);
+  url.searchParams.set('example',id);
+  url.hash='library';
+  history.pushState({inlineSnippet:true},'',url);
+  setSelected(id);
+  setMessage('');
+  jumpOnMobile('example-reader');
+ }
  const isStyleSection = language === 'CSS' || language === 'Tailwind CSS';
  const [previews, setPreviews] = useState<Record<string, string> | null>(null);
  const [previewError, setPreviewError] = useState(false);
@@ -143,10 +187,11 @@ export default function App(){
  const categories=['All categories',...new Set(examples.filter(e=>e.language===language).map(e=>e.category))];
  const filtered=useMemo(()=>examples.filter(e=>e.language===language&&(category==='All categories'||e.category===category)&&(!onlySaved||saved.includes(e.id))&&`${e.title} ${e.category} ${e.code}`.toLowerCase().includes(query.toLowerCase())),[language,category,query,onlySaved,saved]);
  const active=filtered.find(e=>e.id===selected)||filtered[0];
- const preview = active ? previews?.[active.id] : undefined;
+ const isComponent = language === 'UI Components';
+ const preview = active && isComponent ? componentDocument(shell, active) : active && previews?.[active.id];
  function toggle(){const next=!dark;setDark(next);document.documentElement.dataset.theme=next?'dark':'light';try{localStorage.setItem('devhelpers.theme',next?'dark':'light')}catch{}}
  function bookmark(id:string){const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];setSaved(next);try{localStorage.setItem('devhelpers.saved',JSON.stringify(next))}catch{setMessage('Saved for this visit; browser storage is unavailable.')}}
- async function copy(){if(!active)return;try{await navigator.clipboard.writeText(active.code);setMessage('Code copied.')}catch{setMessage('Copy is unavailable. Select the code and copy it manually.')}}
+ async function copy(){if(!active)return;try{await navigator.clipboard.writeText(isComponent && preview ? preview : active.code);setMessage('Code copied.')}catch{setMessage('Copy is unavailable. Select the code and copy it manually.')}}
  function download() {
   if (!active || (isStyleSection && !preview)) return;
   const extension = active.legacy ? '.txt' : languages[language].extension;
@@ -163,12 +208,12 @@ export default function App(){
  <main className="library-layout"><Hero />
  <section id="library" className="library"><div className="library-head"><div><h2>Example library</h2></div><div className="language-tabs" role="group" aria-label="Language">{languageNames.map(lang=><button key={lang} aria-pressed={language===lang} onClick={()=>{setLanguage(lang);setQuery('');setCategory('All categories');setMessage('')}}><LanguageCardContent language={lang} /></button>)}</div></div>
  <div className="filters"><label className="search">⌕ <input aria-label="Search examples" value={query} onChange={e=>setQuery(e.target.value)} placeholder={"Search " + language + " examples…"}/></label><label className="category-select"><span className="sr-only">Category</span><select aria-label="Category" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><button className={onlySaved?'chosen':''} aria-pressed={onlySaved} onClick={()=>setOnlySaved(!onlySaved)}>☆ Saved ({examples.filter(e=>e.language===language && saved.includes(e.id)).length})</button></div>
- <div className="workspace"><aside id="example-results" tabIndex={-1}><div className="result-label">{filtered.length} EXAMPLES <span>{languages[language].runtime}</span></div><div className="results">{filtered.map(e=><button className={active?.id===e.id?'selected':''} key={e.id} onClick={()=>{setSelected(e.id);setMessage('');jumpOnMobile('example-reader')}} aria-pressed={active?.id===e.id}><span className="category">{e.category}</span><strong>{e.title}</strong>{saved.includes(e.id) && <small>★ Saved</small>}</button>)}{!filtered.length&&<p className="empty">No examples match. Try another term or clear your filters.</p>}</div></aside>
- <article className="detail" id="example-reader" tabIndex={-1}><button className="back-results" onClick={()=>jumpOnMobile('example-results')}>↑ Back to results</button>{active?<><div className="detail-head"><div><p className="eyebrow">{active.category}</p><h3>{active.title}</h3></div><button className="save" onClick={()=>bookmark(active.id)} aria-label={saved.includes(active.id)?'Remove saved example':'Save example'} aria-pressed={saved.includes(active.id)}>{saved.includes(active.id)?'★':'☆'}</button></div><p className="description">{active.description}</p><div className="code-toolbar"><span>{active.legacy ? 'original snippet' : 'example' + languages[language].extension}</span><div><button onClick={copy}>Copy code</button><button onClick={download} disabled={isStyleSection && !preview}>Download ↓</button></div></div><pre className="code" tabIndex={0} aria-label="Example code"><code>{active.code}</code></pre>{isStyleSection && <section className="example-preview" aria-label="Live preview">
+ <div className="workspace"><aside id="example-results" tabIndex={-1}><div className="result-label">{filtered.length} EXAMPLES <span>{languages[language].runtime}</span></div><div className="results">{filtered.map(e=><button className={active?.id===e.id?'selected':''} key={e.id} onClick={()=>openSnippet(e.id)} aria-pressed={active?.id===e.id}><span className="category">{e.category}</span><strong>{e.title}</strong>{saved.includes(e.id) && <small>★ Saved</small>}</button>)}{!filtered.length&&<p className="empty">No examples match. Try another term or clear your filters.</p>}</div></aside>
+ <article className="detail" id="example-reader" tabIndex={-1}>{active?<>{(history.state?.inlineSnippet || params.has('example')) && <div className="reader-trail"><a className="snippet-back" data-reference-back href={'/reference/'+languageSlug(language)+'/'}>← Back</a><nav aria-label="Breadcrumb"><a href="/#library">Library</a> / <a href={'/reference/'+languageSlug(language)+'/'}>{language}</a> / <span>{active.category}</span> / <span aria-current="page">{active.title}</span></nav></div>}<div className="detail-head"><div><p className="eyebrow">{active.category}</p><h3>{active.title}</h3></div><button className="save" onClick={()=>bookmark(active.id)} aria-label={saved.includes(active.id)?'Remove saved example':'Save example'} aria-pressed={saved.includes(active.id)}>{saved.includes(active.id)?'★':'☆'}</button></div><p className="description">{active.description}</p><div className="code-toolbar"><span>{active.legacy ? 'original snippet' : 'example' + languages[language].extension}</span><div><button onClick={copy}>Copy code</button><button onClick={download} disabled={isStyleSection && !preview}>Download ↓</button></div></div><pre className="code" tabIndex={0} aria-label="Example code"><code>{isComponent ? preview : active.code}</code></pre>{(isStyleSection || isComponent) && <section className="example-preview" aria-label="Live preview">
  <div className="preview-heading"><p className="eyebrow">LIVE PREVIEW</p><label>Viewport <select disabled={!preview} value={previewWidth} onChange={event => setPreviewWidth(event.target.value)}>
  <option value="100%">Fit panel</option><option value="320px">320 px</option><option value="640px">640 px</option><option value="1024px">1024 px</option>
  </select></label></div>
- {preview ? <div className="preview-viewport"><iframe key={active.id} title={active.title + ' preview'} sandbox="" srcDoc={preview} style={{width: previewWidth}} /></div>
+ {preview ? <div className="preview-viewport"><iframe key={active.id} title={active.title + ' preview'} sandbox={isComponent ? "allow-scripts allow-modals allow-downloads" : ""} srcDoc={preview} style={{width: previewWidth}} /></div>
  : previewError ? <p className="description" role="status">The preview couldn't load. <button onClick={() => {setPreviewError(false); setPreviewAttempt(attempt => attempt + 1)}}>Retry preview</button></p>
  : <p className="description" role="status">Loading preview…</p>}
  </section>}{active.output&&<div className="output"><p className="eyebrow">OUTPUT</p><pre>{active.output}</pre></div>}<a className="reader-link" href={'/reference/' + languageSlug(language) + '/' + active.id + '/'}>Open reference page ↗</a><p className="runtime-note">{active.legacy?'Original source preserved; React fragments need their original component context.':languages[language].note}</p><p role="status" className="feedback">{message}</p></>:<div className="empty"><h3>A fresh search?</h3><p>Clear the search or choose another category.</p><button onClick={()=>{setQuery('');setCategory('All categories');setOnlySaved(false)}}>Reset filters</button></div>}</article></div></section>
