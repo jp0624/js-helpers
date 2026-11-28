@@ -94,6 +94,17 @@ function jumpOnMobile(id: string) {
   });
  }
 }
+const logoFiles: Record<Language, string> = {
+ JavaScript: 'javascript', Python: 'python', CSS: 'css', 'Tailwind CSS': 'tailwindcss',
+};
+
+function LanguageCardContent({ language }: { language: Language }) {
+ return <>
+  <b aria-hidden="true"><img src={'/images/languages/' + logoFiles[language] + '.svg'} width="28" height="28" alt="" /></b>
+  <span>{language}</span>
+  <small>{examples.filter(example => example.language === language).length} examples</small>
+ </>;
+}
 const languageNames = Object.keys(languages) as Language[];
 const archivedCount = examples.filter(example => example.legacy).length;
 export default function App(){
@@ -143,7 +154,7 @@ export default function App(){
  }
  return <><a className="skip-library" href="#library">Skip to examples</a><header><a className="brand" href="/"><span aria-hidden="true">⌘</span> dev<span className="brand-light">helpers</span></a><nav aria-label="Main"><a href="#library" className="nav-link">The library</a><a href="#reference" className="nav-link">Code reference</a><button className="theme-toggle" onClick={toggle} aria-label={dark ? 'Use light theme' : 'Use dark theme'} title={dark ? 'Use light theme' : 'Use dark theme'}><ThemeIcon dark={dark} /></button></nav></header>
  <main><Hero />
- <section id="library" className="library"><div className="library-head"><div><h2>Example library</h2></div><div className="language-tabs" role="group" aria-label="Language">{languageNames.map(lang=><button key={lang} aria-pressed={language===lang} onClick={()=>{setLanguage(lang);setCategory('All categories');setMessage('')}}><b aria-hidden="true">{languages[lang].short}</b><span>{lang}</span><small>{examples.filter(example => example.language === lang).length} examples</small></button>)}</div></div>
+ <section id="library" className="library"><div className="library-head"><div><h2>Example library</h2></div><div className="language-tabs" role="group" aria-label="Language">{languageNames.map(lang=><button key={lang} aria-pressed={language===lang} onClick={()=>{setLanguage(lang);setCategory('All categories');setMessage('')}}><LanguageCardContent language={lang} /></button>)}</div></div>
  <div className="filters"><label className="search">⌕ <input aria-label="Search examples" value={query} onChange={e=>setQuery(e.target.value)} placeholder={"Search " + language + " examples…"}/></label><label className="category-select"><span className="sr-only">Category</span><select aria-label="Category" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><button className={onlySaved?'chosen':''} aria-pressed={onlySaved} onClick={()=>setOnlySaved(!onlySaved)}>☆ Saved ({examples.filter(e=>e.language===language && saved.includes(e.id)).length})</button></div>
  <div className="workspace"><aside id="example-results" tabIndex={-1}><div className="result-label">{filtered.length} EXAMPLES <span>{languages[language].runtime}</span></div><div className="results">{filtered.map(e=><button className={active?.id===e.id?'selected':''} key={e.id} onClick={()=>{setSelected(e.id);setMessage('');jumpOnMobile('example-reader')}} aria-pressed={active?.id===e.id}><span className="category">{e.category}</span><strong>{e.title}</strong>{saved.includes(e.id) && <small>★ Saved</small>}</button>)}{!filtered.length&&<p className="empty">No examples match. Try another term or clear your filters.</p>}</div></aside>
  <article className="detail" id="example-reader" tabIndex={-1}><button className="back-results" onClick={()=>jumpOnMobile('example-results')}>↑ Back to results</button>{active?<><div className="detail-head"><div><p className="eyebrow">{active.category}</p><h3>{active.title}</h3></div><button className="save" onClick={()=>bookmark(active.id)} aria-label={saved.includes(active.id)?'Remove saved example':'Save example'} aria-pressed={saved.includes(active.id)}>{saved.includes(active.id)?'★':'☆'}</button></div><p className="description">{active.description}</p><div className="code-toolbar"><span>{active.legacy ? 'original snippet' : 'example' + languages[language].extension}</span><div><button onClick={copy}>Copy code</button><button onClick={download} disabled={isStyleSection && !preview}>Download ↓</button></div></div><pre className="code" tabIndex={0} aria-label="Example code"><code>{active.code}</code></pre>{isStyleSection && <section className="example-preview" aria-label="Live preview">
@@ -154,6 +165,6 @@ export default function App(){
  : previewError ? <p className="description" role="status">The preview couldn't load. <button onClick={() => {setPreviewError(false); setPreviewAttempt(attempt => attempt + 1)}}>Retry preview</button></p>
  : <p className="description" role="status">Loading preview…</p>}
  </section>}{active.output&&<div className="output"><p className="eyebrow">OUTPUT</p><pre>{active.output}</pre></div>}<a className="reader-link" href={'/reference/' + language.toLowerCase().replaceAll(' ', '-') + '/' + active.id + '/'}>Open reference page ↗</a><p className="runtime-note">{active.legacy?'Original source preserved; React fragments need their original component context.':languages[language].note}</p><p role="status" className="feedback">{message}</p></>:<div className="empty"><h3>A fresh search?</h3><p>Clear the search or choose another category.</p><button onClick={()=>{setQuery('');setCategory('All categories');setOnlySaved(false)}}>Reset filters</button></div>}</article></div></section>
- <section id="reference" className="reference-banner parallax-panel"><Artwork name="copper-traces" /><div className="reference-content"><p className="eyebrow">CODE REFERENCE</p><h2>Browse by language</h2><nav aria-label="Reference languages">{languageNames.map(name => <a key={name} href={'/reference/' + name.toLowerCase().replaceAll(' ', '-') + '/'}>{name} <span aria-hidden="true">↗</span></a>)}</nav></div></section>
+ <section id="reference" className="reference-banner parallax-panel"><Artwork name="copper-traces" /><div className="reference-content"><p className="eyebrow">CODE REFERENCE</p><h2>Browse by language</h2><nav className="language-tabs" aria-label="Reference languages">{languageNames.map(name => <a key={name} href={'/reference/' + name.toLowerCase().replaceAll(' ', '-') + '/'}><LanguageCardContent language={name} /></a>)}</nav></div></section>
  <footer><span>Dev Helpers</span><span>{examples.length} examples, including {archivedCount} from the original JavaScript Field Guide.</span><a href="https://github.com/jp0624/js-helpers" target="_blank" rel="noreferrer">View repository ↗</a></footer></main></>
 }
