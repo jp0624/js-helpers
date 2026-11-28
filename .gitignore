@@ -28,3 +28,6 @@ dist-ssr
 
 # Generated and verified before dev and production builds
 src/catalog-*.json
+
+src/generated-react/
+public/react-preview/

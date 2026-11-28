@@ -1,0 +1,175 @@
+[Internal links]
+{href="/guide",label="Read guide"}:{href?:string;label?:string}={}
+Prefetched guide link | <Link href={href} prefetch={true}>{label}</Link>
+Low-priority archive link | <Link href={href} prefetch={false}>{label}</Link>
+Replace-history continuation | <Link href={href} replace>{label}</Link>
+Keep-position detail link | <Link href={href} scroll={false}>{label}</Link>
+Deep section link | <Link href={{pathname:href,hash:"examples"}}>Jump to examples in {label}</Link>
+[Content navigation]
+{items=[{slug:"getting-started",title:"Getting started"},{slug:"building",title:"Building"}]}:{items?:{slug:string;title:string}[]}={}
+Article directory links | <ul>{items.map(i=><li key={i.slug}><Link href={"/articles/"+encodeURIComponent(i.slug)}>{i.title}</Link></li>)}</ul>
+Grouped guide directory | const letters=[...new Set(items.map(i=>i.title[0]?.toUpperCase()))]; | <>{letters.map(l=><section key={l}><h2>{l}</h2>{items.filter(i=>i.title[0]?.toUpperCase()===l).map(i=><p key={i.slug}><Link href={"/guide/"+encodeURIComponent(i.slug)}>{i.title}</Link></p>)}</section>)}</>
+Featured story and secondary links | const [lead,...others]=items; | lead?<section><h2><Link href={"/news/"+encodeURIComponent(lead.slug)}>{lead.title}</Link></h2>{others.map(i=><p key={i.slug}><Link href={"/news/"+encodeURIComponent(i.slug)}>{i.title}</Link></p>)}</section>:<p>No stories published.</p>
+Category filter links | <nav aria-label="Categories">{items.map(i=><Link key={i.slug} href={{pathname:"/catalog",query:{category:i.slug}}}>{i.title} </Link>)}</nav>
+RSS and reader links | <ul>{items.map(i=><li key={i.slug}><Link href={"/feeds/"+encodeURIComponent(i.slug)}>{i.title}</Link> <a href={"/feeds/"+encodeURIComponent(i.slug)+"/rss.xml"}>RSS</a></li>)}</ul>
+[Active route navigation]
+{href="/studio",label="Studio"}:{href?:string;label?:string}={}
+Exact active route link | const path=usePathname(); | <Link href={href} aria-current={path===href?"page":undefined}>{label}</Link>
+Ancestor-aware section link | const path=usePathname();const active=path===href||path.startsWith(href+"/"); | <Link href={href} aria-current={active?"location":undefined}>{label}</Link>
+Route path breadcrumb | const parts=usePathname().split("/").filter(Boolean); | <nav aria-label="Breadcrumb"><Link href="/">Home</Link>{parts.map((p,i)=><span key={i}> / <Link href={"/"+parts.slice(0,i+1).join("/")} aria-current={i===parts.length-1?"page":undefined}>{p}</Link></span>)}</nav>
+Parent route link | const path=usePathname();const parent=path.split("/").filter(Boolean).slice(0,-1).join("/"); | <Link href={"/"+parent}>Up one level</Link>
+Route-specific support link | const path=usePathname(); | <Link href={{pathname:"/support",query:{from:path}}}>Help with {label}</Link>
+[Layout segments]
+{base="/dashboard"}:{base?:string}={}
+Selected segment tabs | const segment=useSelectedLayoutSegment(); | <nav>{["inbox","reports","settings"].map(s=><Link key={s} href={base+"/"+s} aria-current={s===segment?"page":undefined}>{s} </Link>)}</nav>
+Dashboard overview indicator | const segment=useSelectedLayoutSegment(); | <Link href={base} aria-current={segment===null?"page":undefined}>Overview</Link>
+Nested section title | const segment=useSelectedLayoutSegment(); | <h2>{(segment??"Overview").replaceAll("-"," ")}</h2>
+Layout depth indicator | const segments=useSelectedLayoutSegments().filter(s=>!s.startsWith("(")); | <small>{segments.length?segments.length+" levels below this layout":"Section overview"}</small>
+Active subsection summary | const segments=useSelectedLayoutSegments().filter(s=>!s.startsWith("(")); | <p>{segments.length?segments.join(" / "):"You are at the section root."}</p>
+[Router actions]
+{destination="/library"}:{destination?:string}={}
+Programmatic library navigation | const router=useRouter(); | <button onClick={()=>router.push(destination)}>Open library</button>
+Refresh server content | const router=useRouter();const [pending,start]=useTransition(); | <button disabled={pending} onClick={()=>start(()=>router.refresh())}>{pending?"Refreshing…":"Refresh data"}</button>
+History toolbar | const router=useRouter(); | <nav aria-label="History"><button onClick={()=>router.back()}>Back</button><button onClick={()=>router.forward()}>Forward</button></nav>
+Prefetch on intent | const router=useRouter(); | <button onFocus={()=>router.prefetch(destination)} onMouseEnter={()=>router.prefetch(destination)} onClick={()=>router.push(destination)}>Continue</button>
+Finish onboarding navigation | const router=useRouter(); | <button onClick={()=>router.replace(destination)}>Finish and open workspace</button>
+[Search parameter readers]
+{}
+Search term heading | const params=useSearchParams(); | <h2>{params.get("q")?"Results for “"+params.get("q")+"”":"Browse all results"}</h2>
+Repeated tag chips | const params=useSearchParams(); | <ul>{params.getAll("tag").map((tag,i)=><li key={i}>{tag}</li>)}</ul>
+Validated view label | const params=useSearchParams(); | <span>View: {params.get("view")==="grid"?"Grid":"List"}</span>
+Filter presence badge | const params=useSearchParams();const count=["tag","status","team"].filter(k=>params.has(k)).length; | <output>{count} active filters</output>
+Current sort summary | const params=useSearchParams();const sort=params.get("sort"); | <p>Sorted by {sort==="price"?"price":sort==="name"?"name":"most recent"}</p>
+[Query editing]
+{}
+Clear one search filter | const p=useSearchParams();const path=usePathname();const next=new URLSearchParams(p);next.delete("tag"); | <Link href={path+(next.size?"?"+next:"")} scroll={false}>Clear tag filter</Link>
+Toggle archived results | const p=useSearchParams();const path=usePathname();const next=new URLSearchParams(p);const show=p.get("archived")==="1";if(show)next.delete("archived");else next.set("archived","1"); | <Link href={path+(next.size?"?"+next:"")} scroll={false}>{show?"Hide":"Show"} archived</Link>
+Sort menu retaining filters | const p=useSearchParams();const path=usePathname();const router=useRouter(); | <label>Order<select value={p.get("sort")??"recent"} onChange={e=>{const q=new URLSearchParams(p);q.set("sort",e.target.value);q.delete("page");router.replace(path+"?"+q,{scroll:false})}}><option value="recent">Recent</option><option value="name">Name</option></select></label>
+Remove one selected tag | const p=useSearchParams();const path=usePathname(); | <nav>{[...new Set(p.getAll("tag"))].map(t=>{const q=new URLSearchParams(p);q.delete("tag",t);return <Link key={t} href={path+(q.size?"?"+q:"")}>Remove {t} </Link>})}</nav>
+Reset search and pagination | const p=useSearchParams();const path=usePathname();const q=new URLSearchParams(p);for(const key of ["q","page"])q.delete(key); | <Link href={path+(q.size?"?"+q:"")}>Reset search</Link>
+[Pagination links]
+{page=2,total=5,base="/articles"}:{page?:number;total?:number;base?:string}={}
+Numbered route pager | <nav aria-label="Pages">{Array.from({length:total},(_,i)=><Link key={i} href={{pathname:base,query:{page:i+1}}} aria-current={page===i+1?"page":undefined}>{i+1} </Link>)}</nav>
+Previous results link | page>1?<Link rel="prev" href={{pathname:base,query:{page:page-1}}}>← Previous results</Link>:null
+Next results boundary | page<total?<Link rel="next" href={{pathname:base,query:{page:page+1}}}>Next results →</Link>:<p>End of results</p>
+First and last jump links | <nav><Link href={base}>First page</Link> · <Link href={{pathname:base,query:{page:Math.max(1,total)}}}>Last page</Link></nav>
+Windowed page numbers | const pages=Array.from({length:Math.max(0,Math.min(total,page+2)-Math.max(1,page-2)+1)},(_,i)=>Math.max(1,page-2)+i); | <nav>{pages.map(n=><Link key={n} href={{pathname:base,query:{page:n}}} aria-current={n===page?"page":undefined}>{n} </Link>)}</nav>
+[GET forms]
+{action="/search"}:{action?:string}={}
+Search route form | <Form action={action}><label>Keywords<input name="q" type="search" required/></label><button>Search</button></Form>
+Date range route form | <Form action={action}><label>From<input name="from" type="date"/></label><label>Through<input name="to" type="date"/></label><button>Show range</button></Form>
+Facet checkbox route form | <Form action={action}><fieldset><legend>Material</legend>{["oak","steel","glass"].map(v=><label key={v}><input type="checkbox" name="tag" value={v}/>{v}</label>)}</fieldset><button>Apply</button></Form>
+Catalog sort form | <Form action={action} scroll={false}><label>Sort by<select name="sort"><option value="new">Newest</option><option value="price">Price</option></select></label><button>Reorder</button></Form>
+Exact match search form | <Form action={action}><label>Title<input name="q"/></label><input type="hidden" name="match" value="exact"/><button>Find title</button></Form>
+[Server search pages @app/search/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+Server keyword summary | const q=(await searchParams).q; | <main><h1>Search</h1><p>{typeof q==="string"&&q.trim()?"Results for "+q.trim():"Enter a search term."}</p></main>
+Server pagination guard | const raw=(await searchParams).page;const n=typeof raw==="string"?Number(raw):1;const page=Number.isSafeInteger(n)&&n>0?n:1; | <main><h1>Page {page}</h1><Link href={{query:{page:page+1}}}>Next page</Link></main>
+Server multi-tag summary | const raw=(await searchParams).tag;const tags=Array.isArray(raw)?raw:raw?[raw]:[]; | <main><h1>Selected topics</h1><ul>{[...new Set(tags)].map(t=><li key={t}>{t}</li>)}</ul></main>
+Server range selection | const {from,to}=await searchParams; | <main><h1>Reporting period</h1><dl><dt>From</dt><dd>{typeof from==="string"?from:"Any date"}</dd><dt>To</dt><dd>{typeof to==="string"?to:"Today"}</dd></dl></main>
+Server result layout switch | const grid=(await searchParams).view==="grid"; | <main><h1>Workshops</h1><ul style={{display:grid?"grid":"block",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,12rem),1fr))"}}>{["Paper","Clay","Ink"].map(s=><li key={s}>{s}</li>)}</ul></main>
+[Dynamic route pages @app/guide/[slug]/page.tsx]
+{params}:{params:Promise<{slug:string}>}
+Known guide or not found | const {slug}=await params;const guides:Record<string,string>={start:"Getting started",deploy:"Deployment"};if(!Object.hasOwn(guides,slug))notFound(); | <main><h1>{guides[slug]}</h1><Link href="/guide">All guides</Link></main>
+Slug title formatter | const {slug}=await params; | <h1>{slug.split("-").filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1)).join(" ")}</h1>
+Legacy route redirect | const {slug}=await params;if(slug==="introduction")redirect("/guide/start"); | <article><h1>{slug}</h1><p>Guide overview</p></article>
+Guide feedback link | const {slug}=await params; | <main><h1>{slug}</h1><Link href={{pathname:"/feedback",query:{guide:slug}}}>Send feedback on this guide</Link></main>
+Route sibling chapters | const {slug}=await params;const chapters=["start","design","build"];const i=chapters.indexOf(slug);if(i<0)notFound(); | <main><h1>{slug}</h1>{i>0&&<Link href={"/guide/"+chapters[i-1]}>Previous chapter </Link>}{i+1<chapters.length&&<Link href={"/guide/"+chapters[i+1]}>Next chapter</Link>}</main>
+[Catch-all documentation @app/docs/[[...parts]]/page.tsx]
+{params}:{params:Promise<{parts?:string[]}>}
+Catch-all documentation breadcrumb | const {parts=[]}=await params; | <nav aria-label="Breadcrumb"><Link href="/docs">Docs</Link>{parts.map((p,i)=><span key={i}> / <Link href={"/docs/"+parts.slice(0,i+1).map(encodeURIComponent).join("/")}>{p}</Link></span>)}</nav>
+Optional documentation index | const {parts=[]}=await params; | <main><h1>{parts.at(-1)??"Documentation home"}</h1><p>{parts.length?"Reading a topic":"Choose a topic to get started."}</p></main>
+Nested parent topic | const {parts=[]}=await params;const parent=["","docs",...parts.slice(0,-1).map(encodeURIComponent)].join("/"); | <main><h1>{parts.at(-1)??"Docs"}</h1>{parts.length>0&&<Link href={parent}>Parent topic</Link>}</main>
+Bounded route depth | const {parts=[]}=await params;if(parts.length>3)notFound(); | <main><h1>Documentation</h1><p>{parts.join(" → ")||"Index"}</p></main>
+Versioned documentation header | const {parts=[]}=await params;const [version,...topic]=parts; | <header><small>Edition: {version??"latest"}</small><h1>{topic.join(" / ")||"Documentation"}</h1></header>
+[Section layouts @app/studio/layout.tsx]
+{children}:{children:ReactNode}
+Studio sidebar layout | <div style={{display:"flex",flexWrap:"wrap",gap:"2rem"}}><aside><Link href="/studio">Studio home</Link></aside><main style={{flex:"1 1 22rem",minWidth:0}}>{children}</main></div>
+Reading width layout | <main style={{width:"min(100% - 2rem,68ch)",marginInline:"auto",lineHeight:1.7}}>{children}</main>
+Layout with skip link | <><a href="#studio-main">Skip to content</a><nav><Link href="/studio">Studio</Link></nav><main id="studio-main" tabIndex={-1}>{children}</main></>
+Account section shell | <section><header><h1>Account</h1><nav><Link href="/studio/profile">Profile</Link> · <Link href="/studio/preferences">Preferences</Link></nav></header>{children}</section>
+Support footer layout | <><main>{children}</main><footer><Link href="/help">Help centre</Link> · <a href="mailto:support@example.com">Email support</a></footer></>
+[Loading boundaries @app/studio/loading.tsx]
+Loading section
+Article loading skeleton | <article aria-busy="true" aria-label="Loading article"><h1>Loading article…</h1>{[85,100,65].map(w=><div key={w} aria-hidden="true" style={{width:w+"%",height:12,background:"#ccc",marginBlock:10}}/>)}</article>
+Table loading placeholder | <table aria-busy="true"><caption>Loading orders…</caption><tbody>{[1,2,3].map(n=><tr key={n}><td>Order {n}</td><td>Pending</td></tr>)}</tbody></table>
+Media gallery loading grid | <section aria-label="Loading images" aria-busy="true" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,9rem),1fr))",gap:8}}>{[1,2,3,4].map(n=><div key={n} style={{aspectRatio:"1",background:"#ddd"}}/>)}</section>
+Accessible route progress | <div role="status"><label>Opening workspace <progress/></label></div>
+Dashboard loading shell | <main aria-busy="true"><h1>Team overview</h1><dl>{["Members","Projects","Tasks"].map(n=><div key={n}><dt>{n}</dt><dd>Loading…</dd></div>)}</dl></main>
+[Error boundaries @app/studio/error.tsx]
+{error,reset}:{error:Error & {digest?:string};reset:()=>void}
+Retry route segment | <section role="alert"><h2>This section could not load.</h2><button onClick={reset}>Try again</button></section>
+Error reference disclosure | <section><h2>Request interrupted</h2>{error.digest&&<details><summary>Reference number</summary><code>{error.digest}</code></details>}<button onClick={reset}>Reload section</button></section>
+Recovery navigation choices | <nav aria-label="Recovery"><button onClick={reset}>Try this page again</button> <Link href="/">Return home</Link></nav>
+Reportable error reference | const subject=encodeURIComponent("Studio issue "+(error.digest??"")); | <aside><h2>Studio unavailable</h2><a href={"mailto:support@example.com?subject="+subject}>Contact support</a> <button onClick={reset}>Retry</button></aside>
+Transition-wrapped retry | const [pending,start]=useTransition(); | <div role="alert"><p>Unable to load this view.</p><button disabled={pending} onClick={()=>start(reset)}>{pending?"Retrying…":"Retry view"}</button></div>
+[Missing routes @app/not-found.tsx]
+No props
+Missing guide navigation | <main><h1>Guide not found</h1><Link href="/guide">Browse all guides</Link></main>
+Search missing content | <main><h1>Page not found</h1><Form action="/search"><label>Find a page<input name="q" required/></label><button>Search</button></Form></main>
+Retired product fallback | <main><h1>Product unavailable</h1><p>This item may have been retired.</p><Link href="/catalog">Explore the catalog</Link></main>
+Missing event recovery | <main><h1>Event not found</h1><nav><Link href="/events">Upcoming events</Link> · <Link href="/events/archive">Past events</Link></nav></main>
+Unknown route report link | <main><h1>We couldn't find this page</h1><Link href="/">Go home</Link> <a href="mailto:support@example.com?subject=Broken%20link">Report a broken link</a></main>
+[Optimized media]
+{src="/studio.jpg",alt="Inside the studio"}:{src?:string;alt?:string}={}
+Responsive Next image | <Image src={src} alt={alt} width={1200} height={800} sizes="(max-width: 700px) 100vw, 700px" style={{width:"100%",height:"auto"}}/>
+Fill image hero | <section style={{position:"relative",height:"clamp(16rem,45vw,35rem)"}}><Image src={src} alt={alt} fill sizes="100vw" style={{objectFit:"cover"}}/></section>
+Small avatar image | <Image src={src} alt={alt} width={64} height={64} style={{borderRadius:"50%",objectFit:"cover"}}/>
+Captioned figure with sizes | <figure><Image src={src} alt={alt} width={800} height={600} sizes="(max-width: 640px) 90vw, 480px" style={{width:"min(100%,480px)",height:"auto"}}/><figcaption>{alt}</figcaption></figure>
+Linked gallery thumbnail | <Link href="/gallery" aria-label="Open gallery"><Image src={src} alt={alt} width={240} height={160} style={{objectFit:"cover",maxWidth:"100%"}}/></Link>
+[Client route parameters]
+{}
+Client slug display | const {slug}=useParams<{slug:string}>(); | <code>{slug}</code>
+Nested project issue heading | const {project,issue}=useParams<{project:string;issue:string}>(); | <h1>{project} · Issue {issue}</h1>
+Client collection siblings | const {collection}=useParams<{collection:string}>(); | <nav><Link href={"/collections/"+encodeURIComponent(collection)}>Collection</Link> · <Link href={"/collections/"+encodeURIComponent(collection)+"/about"}>About</Link></nav>
+Catch-all path list | const {parts}=useParams<{parts:string[]}>(); | <ol>{(parts??[]).map((s,i)=><li key={i}>{s}</li>)}</ol>
+Route-bound form key | const {slug}=useParams<{slug:string}>(); | <label key={slug}>Notes for {slug}<textarea defaultValue=""/></label>
+[Localized route pages @app/[lang]/page.tsx]
+{params}:{params:Promise<{lang:string}>}
+Locale-aware welcome page | const {lang}=await params;if(!["en","fr"].includes(lang))notFound(); | <main lang={lang}><h1>{lang==="fr"?"Bienvenue":"Welcome"}</h1></main>
+Locale preserving contact link | const {lang}=await params; | <Link href={"/"+encodeURIComponent(lang)+"/contact"}>{lang==="fr"?"Nous joindre":"Contact us"}</Link>
+Regional price display | const {lang}=await params;const locale=lang==="fr"?"fr-CA":"en-CA"; | <p>{new Intl.NumberFormat(locale,{style:"currency",currency:"CAD"}).format(24.5)}</p>
+Bilingual route switch | const {lang}=await params; | <nav aria-label="Language">{["en","fr"].map(v=><Link lang={v} hrefLang={v} key={v} href={"/"+v} aria-current={lang===v?"page":undefined}>{v==="en"?"English":"Français"} </Link>)}</nav>
+Regional date heading | const {lang}=await params;const locale=lang==="fr"?"fr-CA":"en-CA"; | <h1><time dateTime="2027-03-10">{new Intl.DateTimeFormat(locale,{dateStyle:"full",timeZone:"UTC"}).format(new Date("2027-03-10T12:00:00Z"))}</time></h1>
+[Parallel route slots @app/dashboard/layout.tsx]
+{children,activity}:{children:ReactNode;activity:ReactNode}
+Activity rail slot | <div style={{display:"flex",flexWrap:"wrap",gap:"1rem"}}><main style={{flex:"3 1 22rem"}}>{children}</main><aside aria-label="Activity" style={{flex:"1 1 12rem"}}>{activity}</aside></div>
+Collapsible activity slot | <main>{children}<details><summary>Recent activity</summary>{activity}</details></main>
+Slot below dashboard summary | <main><section aria-label="Overview">{children}</section><section aria-label="Activity feed"><h2>Latest activity</h2>{activity}</section></main>
+Slot inside native popover | <main>{children}<button popoverTarget="updates">Open updates</button><aside id="updates" popover="auto">{activity}</aside></main>
+Two-region skip navigation | <><nav><a href="#overview">Overview</a> · <a href="#activity">Activity</a></nav><section id="overview">{children}</section><aside id="activity">{activity}</aside></>
+[Route templates @app/studio/template.tsx]
+{children}:{children:ReactNode}
+Fresh draft per route | const [draft,set]=useState(""); | <div>{children}<label>Page notes<textarea value={draft} onChange={e=>set(e.target.value)}/></label></div>
+Remounting welcome tip | const [shown,set]=useState(true); | <>{shown&&<aside>Use the chapter links to explore. <button onClick={()=>set(false)}>Dismiss</button></aside>}{children}</>
+Page-local reading timer | const [seconds,set]=useState(0);useEffect(()=>{const start=Date.now();const t=setInterval(()=>set(Math.floor((Date.now()-start)/1000)),1000);return ()=>clearInterval(t)},[]); | <article><small>{seconds}s on this page</small>{children}</article>
+Fresh route disclosure | <section>{children}<details><summary>Page help</summary>Choose another section from the navigation.</details></section>
+Page-local text scale | const [scale,set]=useState(100); | <section><label>Text size <input type="range" min={80} max={140} value={scale} onChange={e=>set(+e.target.value)}/></label><div style={{fontSize:scale+"%"}}>{children}</div></section>
+[Product route components]
+{slug="desk-lamp",name="Desk lamp",price=64}:{slug?:string;name?:string;price?:number}={}
+Linked product tile | <article><h2><Link href={"/products/"+encodeURIComponent(slug)}>{name}</Link></h2><data value={price}>${price.toFixed(2)}</data></article>
+Product variant route links | <nav aria-label="Finish">{["copper","black"].map(f=><Link key={f} href={{pathname:"/products/"+encodeURIComponent(slug),query:{finish:f}}} scroll={false}>{f} </Link>)}</nav>
+Comparison route shortcut | <Link href={{pathname:"/compare",query:{item:slug}}}>Compare {name}</Link>
+Product availability enquiry | <Form action="/availability"><input type="hidden" name="product" value={slug}/><label>Postal code<input name="postal" required/></label><button>Check pickup for {name}</button></Form>
+Shop category breadcrumb | <nav aria-label="Breadcrumb"><Link href="/shop">Shop</Link> / <Link href="/shop/lighting">Lighting</Link> / <span aria-current="page">{name}</span></nav>
+[Request cookie pages @app/preferences/page.tsx]
+No props
+Server theme preference | const jar=await cookies();const dark=jar.get("theme")?.value==="dark"; | <main style={{background:dark?"#101010":"white",color:dark?"white":"black",padding:"1rem"}}><h1>Reading preferences</h1></main>
+Remembered density display | const jar=await cookies();const compact=jar.get("density")?.value==="compact"; | <ul style={{lineHeight:compact?1.3:2}}>{["Profile","Billing","Notifications"].map(v=><li key={v}>{v}</li>)}</ul>
+Dismissed banner preference | const jar=await cookies(); | <main>{jar.get("dismissed-news")?.value!=="1"&&<aside>New workshops are available.</aside>}<Link href="/workshops">Browse workshops</Link></main>
+Preferred unit label | const jar=await cookies();const metric=jar.get("units")?.value!=="imperial"; | <p>Desk width: {metric?"120 cm":"47.2 in"}</p>
+Last viewed section shortcut | const jar=await cookies();const saved=jar.get("last-section")?.value??"";const safe=["guide","studio","projects"].includes(saved)?saved:"guide"; | <Link href={"/"+safe}>Resume {safe}</Link>
+[Metadata pages @app/workshop/page.tsx]
+No props
+Workshop page title | export const metadata: Metadata={title:"Print workshop",description:"Dates and materials for the spring print workshop."}; | <main><h1>Print workshop</h1><p>Bring an apron and sketchbook.</p></main>
+Draft preview indexing | export const metadata: Metadata={title:"Draft preview",robots:{index:false,follow:false}}; | <main><h1>Draft preview</h1><p>Editorial work in progress.</p></main>
+Canonical workshop URL | export const metadata: Metadata={title:"Workshop schedule",alternates:{canonical:"https://example.com/workshop"}}; | <main><h1>Workshop schedule</h1><time dateTime="2027-06-12">June 12</time></main>
+Open Graph launch page | export const metadata: Metadata={title:"Studio launch",openGraph:{title:"Studio launch",type:"website",description:"Meet the new collection."}}; | <main><h1>Studio launch</h1><Link href="/collection">See the collection</Link></main>
+Publication author metadata | export const metadata: Metadata={title:"Field journal",authors:[{name:"Mira Bell"}],category:"Design"}; | <article><h1>Field journal</h1><p>By Mira Bell</p></article>
+[Route fallbacks @app/dashboard/@activity/default.tsx]
+No props
+Empty activity slot fallback | <aside><h2>Recent activity</h2><p>No activity selected.</p></aside>
+Slot fallback with overview link | <Link href="/dashboard">Return to dashboard overview</Link>
+Quiet optional slot | null
+Activity archive alternative | <section><h2>Activity feed unavailable</h2><Link href="/archive">Open the archive</Link></section>
+Slot fallback help disclosure | <details><summary>Where is my activity?</summary><p>Open a project from the dashboard to see its updates.</p></details>

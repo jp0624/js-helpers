@@ -1,0 +1,175 @@
+[Disclosure]
+{title="Delivery",children="Arrives in two days."}:{title?:string;children?:ReactNode}={}
+Native disclosure panel | <details><summary>{title}</summary>{children}</details>
+Controlled disclosure button | const [open,set]=useState(false);const panel=useId(); | <section><button aria-controls={panel} aria-expanded={open} onClick={()=>set(!open)}>{title}</button><div id={panel} hidden={!open}>{children}</div></section>
+Dismissible announcement | const [visible,set]=useState(true); | visible?<aside><strong>{title}</strong>{children}<button aria-label="Dismiss announcement" onClick={()=>set(false)}>×</button></aside>:null
+Dialog with a focus return | const dialog=useRef<HTMLDialogElement>(null); | <><button onClick={()=>dialog.current?.showModal()}>{title}</button><dialog ref={dialog} aria-label={title}>{children}<form method="dialog"><button>Close</button></form></dialog></>
+Native popover trigger | const id=useId(); | <><button popoverTarget={id}>{title}</button><aside id={id} popover="auto">{children}</aside></>
+[Lists and collections]
+{items=["Oak","Pine","Maple"]}:{items?:string[]}={}
+Searchable list | const [query,set]=useState("");const matches=items.filter(v=>v.toLowerCase().includes(query.toLowerCase())); | <section><label>Search <input value={query} onChange={e=>set(e.target.value)}/></label><p role="status">{matches.length} matches</p><ul>{matches.map((v,i)=><li key={i}>{v}</li>)}</ul></section>
+Alphabetized directory | const sorted=[...items].sort((a,b)=>a.localeCompare(b)); | <ol>{sorted.map((v,i)=><li key={i}>{v}</li>)}</ol>
+Load more list | const [limit,set]=useState(2); | <section><ul>{items.slice(0,limit).map((v,i)=><li key={i}>{v}</li>)}</ul>{limit<items.length&&<button onClick={()=>set(n=>n+2)}>Show more</button>}</section>
+Duplicate frequency list | const counts=new Map<string,number>();for(const name of items)counts.set(name,(counts.get(name)??0)+1); | <dl>{[...counts].map(([name,n])=><div key={name}><dt>{name}</dt><dd>{n}</dd></div>)}</dl>
+Grouped initials index | const groups=Map.groupBy(items,v=>v.slice(0,1).toUpperCase()); | <>{[...groups].map(([letter,values])=><section key={letter}><h2>{letter}</h2><ul>{values.map((v,i)=><li key={i}>{v}</li>)}</ul></section>)}</>
+[Text inputs]
+{label="Project notes",limit=120}:{label?:string;limit?:number}={}
+Character budget field | const [value,set]=useState(""); | <label>{label}<textarea value={value} maxLength={limit} onChange={e=>set(e.target.value)}/><small>{limit-value.length} characters left</small></label>
+Expandable text editor | const [large,set]=useState(false); | <div><label>{label}<textarea rows={large?12:3}/></label><button aria-pressed={large} onClick={()=>set(!large)}>Large editor</button></div>
+Word count editor | const [value,set]=useState(""); | <label>{label}<textarea value={value} onChange={e=>set(e.target.value)}/><output>{value.trim()?value.trim().split(/\s+/).length:0} words</output></label>
+Clearable search input | const [text,set]=useState("");const ref=useRef<HTMLInputElement>(null); | <div><label>{label}<input ref={ref} type="search" value={text} onChange={e=>set(e.target.value)}/></label><button disabled={!text} onClick={()=>{set("");ref.current?.focus()}}>Clear</button></div>
+Live text preview | const [text,set]=useState(""); | <section><label>{label}<textarea maxLength={limit} value={text} onChange={e=>set(e.target.value)}/></label><blockquote>{text||"Your preview appears here."}</blockquote></section>
+[Selections]
+{options=["Clay","Slate","Ink"]}:{options?:string[]}={}
+Radio option group | const name=useId(); | <fieldset><legend>Choose a finish</legend>{options.map(value=><label key={value}><input type="radio" name={name} value={value}/>{value}</label>)}</fieldset>
+Multi-select summary | const [selected,set]=useState<string[]>([]); | <fieldset><legend>Materials</legend>{options.map(v=><label key={v}><input type="checkbox" checked={selected.includes(v)} onChange={e=>set(old=>e.target.checked?[...old,v]:old.filter(x=>x!==v))}/>{v}</label>)}<p>{selected.join(", ")||"None selected"}</p></fieldset>
+Option datalist field | const id=useId(); | <label>Material<input list={id}/><datalist id={id}>{options.map(v=><option key={v} value={v}/>)}</datalist></label>
+Select all fields | const [values,set]=useState<string[]>([]); | <fieldset><legend>Include materials</legend><button type="button" onClick={()=>set(values.length===options.length?[]:[...options])}>{values.length===options.length?"Clear all":"Select all"}</button>{options.map(v=><label key={v}><input type="checkbox" checked={values.includes(v)} onChange={e=>set(e.target.checked?[...values,v]:values.filter(x=>x!==v))}/>{v}</label>)}</fieldset>
+Cycling option button | const [index,set]=useState(0); | <button disabled={!options.length} onClick={()=>set(i=>(i+1)%options.length)}>Finish: {options[index%options.length]??"Unavailable"}</button>
+[Numbers and units]
+{value=24,unit="kg"}:{value?:number;unit?:string}={}
+Localized measurement | <span>{new Intl.NumberFormat("en-CA",{maximumFractionDigits:2}).format(value)} {unit}</span>
+Quantity stepper | const [n,set]=useState(Math.max(0,value)); | <div><button aria-label="Decrease quantity" disabled={n<=0} onClick={()=>set(n-1)}>−</button><output>{n} {unit}</output><button aria-label="Increase quantity" onClick={()=>set(n+1)}>+</button></div>
+Percentage meter | const pct=Math.min(100,Math.max(0,value)); | <label>Utilization <meter min={0} max={100} value={pct}/>{pct}%</label>
+Currency display | <data value={value}>{new Intl.NumberFormat("en-CA",{style:"currency",currency:"CAD"}).format(value)}</data>
+Adjustable threshold | const [n,set]=useState(Math.min(100,Math.max(0,value))); | <label>Threshold <input type="range" min={0} max={100} value={n} onChange={e=>set(e.target.valueAsNumber)}/><output>{n} {unit}</output></label>
+[Responsive layouts]
+{children="Your content",aside="Notes"}:{children?:ReactNode;aside?:ReactNode}={}
+Auto-fit content columns | <section style={{display:"grid",gap:"1rem",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,18rem),1fr))"}}><article>{children}</article><aside>{aside}</aside></section>
+Centered reading column | <article style={{maxWidth:"65ch",marginInline:"auto",padding:"clamp(1rem,4vw,3rem)",lineHeight:1.7}}>{children}</article>
+Sticky action footer | <section>{children}<footer style={{position:"sticky",bottom:0,padding:"1rem",background:"Canvas",borderTop:"1px solid"}}>{aside}</footer></section>
+Intrinsic sidebar | <div style={{display:"flex",flexWrap:"wrap",gap:"1rem"}}><aside style={{flex:"1 1 12rem"}}>{aside}</aside><article style={{flex:"4 1 24rem",minWidth:0}}>{children}</article></div>
+Scrollable content rail | <section aria-label="Featured items" tabIndex={0} style={{display:"flex",overflowX:"auto",scrollSnapType:"x mandatory",gap:"1rem"}}>{Children.toArray(children).map((child,i)=><div key={i} style={{flex:"0 0 75%",scrollSnapAlign:"start"}}>{child}</div>)}</section>
+[Media]
+{src="/studio.jpg",caption="Inside the studio"}:{src?:string;caption?:string}={}
+Captioned responsive photo | <figure><img src={src} alt={caption} loading="lazy" style={{maxWidth:"100%",height:"auto"}}/><figcaption>{caption}</figcaption></figure>
+Square cover crop | <img src={src} alt={caption} style={{width:"min(100%,20rem)",aspectRatio:"1",objectFit:"cover"}}/>
+Photo load fallback | const [failed,set]=useState<string|null>(null); | failed===src?<p>{caption} — image unavailable</p>:<img src={src} alt={caption} onError={()=>set(src)} style={{maxWidth:"100%"}}/>
+Expandable photo caption | <figure><img src={src} alt={caption} style={{width:"100%"}}/><details><summary>Image description</summary>{caption}</details></figure>
+Click to load photograph | const [loaded,set]=useState(false); | loaded?<img alt={caption} src={src} style={{maxWidth:"100%"}}/>:<button onClick={()=>set(true)}>Load photo: {caption}</button>
+[Navigation]
+{links=[{label:"Guide",href:"/guide"},{label:"About",href:"/about"}],current="/guide"}:{links?:{label:string;href:string}[];current?:string}={}
+Current page navigation | <nav aria-label="Primary">{links.map(l=><a key={l.href} href={l.href} aria-current={l.href===current?"page":undefined}>{l.label} </a>)}</nav>
+Breadcrumb trail component | <nav aria-label="Breadcrumb"><ol>{links.map((l,i)=><li key={l.href}>{i===links.length-1?<span aria-current="page">{l.label}</span>:<a href={l.href}>{l.label}</a>}</li>)}</ol></nav>
+Collapsible navigation menu | <details><summary>Menu</summary><nav>{links.map(l=><p key={l.href}><a href={l.href}>{l.label}</a></p>)}</nav></details>
+Previous and next navigation | const i=links.findIndex(l=>l.href===current); | <nav aria-label="Adjacent pages">{i>0&&<a rel="prev" href={links[i-1].href}>← {links[i-1].label}</a>} {i>=0&&i+1<links.length&&<a rel="next" href={links[i+1].href}>{links[i+1].label} →</a>}</nav>
+Jump menu with submit | const [href,set]=useState(links[0]?.href??""); | <form onSubmit={e=>{e.preventDefault();if(links.some(l=>l.href===href))location.assign(href)}}><label>Go to <select value={href} onChange={e=>set(e.target.value)}>{links.map(l=><option key={l.href} value={l.href}>{l.label}</option>)}</select></label><button disabled={!href}>Go</button></form>
+[Forms]
+{label="Email",initial=""}:{label?:string;initial?:string}={}
+Editable text with cancel | const [saved,save]=useState(initial);const [draft,set]=useState(initial); | <form onSubmit={e=>{e.preventDefault();save(draft)}}><label>{label}<input value={draft} onChange={e=>set(e.target.value)}/></label><button disabled={draft===saved}>Save</button><button type="button" onClick={()=>set(saved)}>Cancel edits</button></form>
+Email confirmation field | const [email,set]=useState(initial);const [confirm,repeat]=useState(""); | <div><label>{label}<input type="email" value={email} onChange={e=>set(e.target.value)}/></label><label>Confirm email<input type="email" value={confirm} onChange={e=>repeat(e.target.value)}/></label>{confirm&&email!==confirm&&<p role="status">Addresses differ.</p>}</div>
+Password reveal toggle | const [show,set]=useState(false); | <div><label>Password<input autoComplete="current-password" type={show?"text":"password"}/></label><button type="button" aria-pressed={show} onClick={()=>set(!show)}>Show password</button></div>
+Native reset form | <form><label>{label}<input defaultValue={initial}/></label><button type="reset">Restore original</button></form>
+Required agreement gate | const [agreed,set]=useState(false);const [sent,send]=useState(false); | sent?<p role="status">Confirmed.</p>:<form onSubmit={e=>{e.preventDefault();if(agreed)send(true)}}><label><input required type="checkbox" checked={agreed} onChange={e=>set(e.target.checked)}/>I agree to the terms</label><button disabled={!agreed}>Continue</button></form>
+[Time and dates]
+{iso="2027-03-14T15:30:00Z"}:{iso?:string}={}
+UTC date label | <time dateTime={iso}>{new Date(iso).toLocaleDateString("en-CA",{timeZone:"UTC",dateStyle:"long"})}</time>
+Timezone comparison | <dl>{["America/Toronto","Europe/London","Asia/Tokyo"].map(zone=><div key={zone}><dt>{zone}</dt><dd>{new Date(iso).toLocaleTimeString("en-CA",{timeZone:zone,timeStyle:"short"})}</dd></div>)}</dl>
+Date details disclosure | <details><summary>{iso.slice(0,10)}</summary><time dateTime={iso}>{new Date(iso).toUTCString()}</time></details>
+Date input with ISO default | <label>Event date <input type="date" defaultValue={iso.slice(0,10)}/></label>
+Live local clock | const [now,set]=useState(iso);useEffect(()=>{const tick=()=>set(new Date().toISOString());tick();const timer=setInterval(tick,1000);return ()=>clearInterval(timer)},[]); | <time dateTime={now}>{now.slice(11,19)} UTC</time>
+[Cards]
+{title="Field notes",body="A guide to the workshop",href="/guide"}:{title?:string;body?:string;href?:string}={}
+Linked article card | <article><h2><a href={href}>{title}</a></h2><p>{body}</p></article>
+Bookmarkable resource card | const [saved,set]=useState(false); | <article><h2>{title}</h2><p>{body}</p><button aria-pressed={saved} onClick={()=>set(!saved)}>{saved?"Remove bookmark":"Bookmark"}</button></article>
+Flippable study card | const [back,set]=useState(false); | <button onClick={()=>set(!back)} aria-label={back?"Show question":"Show answer"}>{back?body:title}</button>
+Card with expandable notes | <article><h2>{title}</h2><details><summary>Read notes</summary>{body}</details></article>
+Quote attribution card | <figure><blockquote>{body}</blockquote><figcaption><cite><a href={href}>{title}</a></cite></figcaption></figure>
+[Tables]
+{rows=[{name:"Design",value:12},{name:"Build",value:18}]}:{rows?:{name:string;value:number}[]}={}
+Sortable numeric table | const [asc,set]=useState(true); | <table><thead><tr><th>Name</th><th aria-sort={asc?"ascending":"descending"}><button onClick={()=>set(!asc)}>Hours</button></th></tr></thead><tbody>{[...rows].sort((a,b)=>asc?a.value-b.value:b.value-a.value).map(r=><tr key={r.name}><th>{r.name}</th><td>{r.value}</td></tr>)}</tbody></table>
+Column total footer | <table><caption>Team hours</caption><tbody>{rows.map(r=><tr key={r.name}><th>{r.name}</th><td>{r.value}</td></tr>)}</tbody><tfoot><tr><th>Total</th><td>{rows.reduce((sum,r)=>sum+r.value,0)}</td></tr></tfoot></table>
+Maximum value highlight | const max=Math.max(...rows.map(r=>r.value)); | <dl>{rows.map(r=><div key={r.name}><dt>{r.name}</dt><dd>{r.value===max?<mark>{r.value} · highest</mark>:r.value}</dd></div>)}</dl>
+Threshold filtered table | const [min,set]=useState(0); | <section><label>Minimum hours<input type="number" value={min} onChange={e=>set(Number(e.target.value))}/></label><table><tbody>{rows.filter(r=>r.value>=min).map(r=><tr key={r.name}><th>{r.name}</th><td>{r.value}</td></tr>)}</tbody></table></section>
+Horizontal bar comparison | const max=Math.max(1,...rows.map(r=>r.value)); | <dl>{rows.map(r=><div key={r.name}><dt>{r.name}</dt><dd><meter aria-label={r.name} value={r.value} max={max}/> {r.value}</dd></div>)}</dl>
+[Commerce]
+{price=24,stock=8}:{price?:number;stock?:number}={}
+Cart subtotal calculator | const [qty,set]=useState(0); | <label>Quantity<input type="number" min={0} max={stock} value={qty} onChange={e=>set(Math.min(stock,Math.max(0,Number(e.target.value))))}/><output>Subtotal: ${(qty*price).toFixed(2)}</output></label>
+Stock availability label | <span role="status">{stock===0?"Sold out":stock<4?"Only "+stock+" left":"In stock"}</span>
+Unit pricing breakdown | <dl><dt>Pack of four</dt><dd>${price.toFixed(2)}</dd><dt>Per item</dt><dd>${(price/4).toFixed(2)}</dd></dl>
+Discount comparison | const [discount,set]=useState(10); | <label>Discount % <input type="number" min={0} max={100} value={discount} onChange={e=>set(Math.min(100,Math.max(0,Number(e.target.value))))}/><del>${price}</del> <strong>${(price*(1-discount/100)).toFixed(2)}</strong></label>
+Stock reservation counter | const [held,set]=useState(0); | <section><p>{held} reserved of {stock}</p><button disabled={held>=stock} onClick={()=>set(n=>n+1)}>Reserve one</button><button disabled={!held} onClick={()=>set(n=>n-1)}>Release one</button></section>
+[Accessible fields]
+{label="Display name",hint="Visible to your team"}:{label?:string;hint?:string}={}
+Described text field | const id=useId(); | <label>{label}<input aria-describedby={id}/><small id={id}>{hint}</small></label>
+Required field legend | <fieldset><legend>{label}</legend><p>{hint}</p><label>Value (required)<input required/></label></fieldset>
+Invalid field feedback | const [blurred,set]=useState(false);const [value,edit]=useState("");const id=useId();const invalid=blurred&&!value.trim(); | <label>{label}<input value={value} aria-invalid={invalid} aria-describedby={invalid?id:undefined} onChange={e=>edit(e.target.value)} onBlur={()=>set(true)}/>{invalid&&<small id={id}>Enter a value.</small>}</label>
+Focus field shortcut | const ref=useRef<HTMLInputElement>(null); | <section><button onClick={()=>ref.current?.focus()}>Edit {label}</button><label>{label}<input ref={ref}/></label></section>
+Read-only copy field | const ref=useRef<HTMLInputElement>(null); | <label>{label}<input ref={ref} readOnly value={hint}/><button type="button" onClick={()=>{ref.current?.focus();ref.current?.select()}}>Select text</button></label>
+[Feedback]
+{message="Changes saved",detail="Your draft is up to date."}:{message?:string;detail?:string}={}
+Polite status region | <p role="status">{message}</p>
+Error with recovery details | <aside role="alert"><strong>{message}</strong><p>{detail}</p></aside>
+Undo dismissal notice | const [visible,set]=useState(true); | visible?<aside>{message} <button onClick={()=>set(false)}>Dismiss</button></aside>:<button onClick={()=>set(true)}>Undo dismissal</button>
+Inline help tooltip button | const id=useId(); | <><button popoverTarget={id} aria-label={"Help: "+message}>?</button><p popover="auto" id={id}>{detail}</p></>
+Feedback helpfulness poll | const [vote,set]=useState<boolean|null>(null); | <section><p>{message}</p>{[true,false].map(v=><button key={String(v)} aria-pressed={vote===v} onClick={()=>set(v)}>{v?"Helpful":"Unhelpful"}</button>)}<p role="status">{vote!==null?"Response recorded":""}</p></section>
+[Text formatting]
+{text="Studio notes from the harbour"}:{text?:string}={}
+Initials avatar | const initials=text.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase(); | <abbr title={text}>{initials}</abbr>
+Truncated text disclosure | const [full,set]=useState(false); | <p>{full||text.length<=20?text:text.slice(0,20)+"…"} {text.length>20&&<button aria-expanded={full} onClick={()=>set(!full)}>{full?"Less":"More"}</button>}</p>
+Line-preserving caption | <p style={{whiteSpace:"pre-line",overflowWrap:"anywhere"}}>{text}</p>
+Highlighted first match | const [q,set]=useState("");const i=text.toLowerCase().indexOf(q.toLowerCase()); | <section><label>Find<input value={q} onChange={e=>set(e.target.value)}/></label><p>{i>=0&&q?<>{text.slice(0,i)}<mark>{text.slice(i,i+q.length)}</mark>{text.slice(i+q.length)}</>:text}</p></section>
+Reading time estimate | const words=text.trim()?text.trim().split(/\s+/).length:0; | <small>{Math.ceil(words/200)} min read · {words} words</small>
+[Steps and progress]
+{steps=["Prepare","Build","Review"]}:{steps?:string[]}={}
+Step navigator | const [n,set]=useState(0); | <section><h2>{steps[n]??"No steps"}</h2><button disabled={n===0} onClick={()=>set(n-1)}>Previous</button><button disabled={n>=steps.length-1} onClick={()=>set(n+1)}>Next</button></section>
+Completion checklist | const [done,set]=useState<number[]>([]); | <section><p>{done.length}/{steps.length} complete</p>{steps.map((s,i)=><label key={i}><input type="checkbox" checked={done.includes(i)} onChange={e=>set(e.target.checked?[...done,i]:done.filter(x=>x!==i))}/>{s}</label>)}</section>
+Ordered milestone summary | <ol>{steps.map((s,i)=><li key={i}><strong>Milestone {i+1}</strong>: {s}</li>)}</ol>
+Single-open lesson disclosures | const name=useId(); | <>{steps.map((s,i)=><details key={i} name={name}><summary>Lesson {i+1}</summary>{s}</details>)}</>
+Jump to step slider | const [n,set]=useState(0); | <label>Preview step<input type="range" min={0} max={Math.max(0,steps.length-1)} value={n} onChange={e=>set(+e.target.value)}/><output>{steps[n]??"No steps"}</output></label>
+[Files and downloads]
+{filename="notes.txt",text="Studio notes"}:{filename?:string;text?:string}={}
+Plain text download link | <a download={filename} href={"data:text/plain;charset=utf-8,"+encodeURIComponent(text)}>Download {filename}</a>
+File name inspector | const [file,set]=useState<File|null>(null); | <label>Inspect file<input type="file" onChange={e=>set(e.target.files?.[0]??null)}/>{file&&<output>{file.name} · {file.size} bytes</output>}</label>
+Multiple file summary | const [files,set]=useState<File[]>([]); | <label>Select files<input type="file" multiple onChange={e=>set(Array.from(e.target.files??[]))}/><output>{files.length} files · {files.reduce((n,f)=>n+f.size,0)} bytes</output></label>
+JSON export link | const json=JSON.stringify({filename,text},null,2); | <a download="notes.json" href={"data:application/json,"+encodeURIComponent(json)}>Export JSON</a>
+Copy to clipboard with feedback | const [status,set]=useState(""); | <div><button onClick={async()=>{try{await navigator.clipboard.writeText(text);set("Copied")}catch{set("Copy unavailable")}}}>Copy {filename}</button><output>{status}</output></div>
+[Theme and display]
+{children="Preview text"}:{children?:ReactNode}={}
+Contrast preview switch | const [dark,set]=useState(false); | <section style={{padding:"1rem",color:dark?"white":"black",background:dark?"#111":"white"}}><button aria-pressed={dark} onClick={()=>set(!dark)}>Dark preview</button>{children}</section>
+Adjustable type specimen | const [size,set]=useState(20); | <div><label>Text size<input type="range" min={14} max={42} value={size} onChange={e=>set(+e.target.value)}/></label><p style={{fontSize:size}}>{children}</p></div>
+Density control | const [compact,set]=useState(false); | <div><button aria-pressed={compact} onClick={()=>set(!compact)}>Compact spacing</button><section style={{padding:compact?8:24}}>{children}</section></div>
+Font family comparison | <div>{["serif","sans-serif","monospace"].map(font=><p key={font} style={{fontFamily:font}}>{font}: {children}</p>)}</div>
+Accent colour preview | const [color,set]=useState("#ad7651"); | <section><label>Accent <input type="color" value={color} onChange={e=>set(e.target.value)}/></label><div style={{borderInlineStart:"6px solid "+color,paddingInlineStart:12}}>{children}</div></section>
+[Content composition]
+{heading="Workshop",children="Details are available at the front desk."}:{heading?:string;children?:ReactNode}={}
+Labeled section landmark | const id=useId(); | <section aria-labelledby={id}><h2 id={id}>{heading}</h2>{children}</section>
+Figure with custom content | <figure>{children}<figcaption>{heading}</figcaption></figure>
+Editorial callout | <aside style={{borderInlineStart:"3px solid currentColor",paddingInlineStart:"1rem"}}><strong>{heading}</strong><div>{children}</div></aside>
+Named field group | <fieldset><legend>{heading}</legend>{children}</fieldset>
+Printable content sheet | <article><h1>{heading}</h1>{children}<button onClick={()=>window.print()}>Print sheet</button></article>
+[Async interaction]
+{load=async()=>"Up to date"}:{load?:()=>Promise<string>}={}
+Click to fetch result | const [result,set]=useState("");const [busy,wait]=useState(false); | <div><button disabled={busy} onClick={async()=>{wait(true);try{set(await load())}catch{set("Request failed")}finally{wait(false)}}}>Fetch result</button><output>{busy?"Loading…":result}</output></div>
+Effect-based result panel | const [value,set]=useState("");useEffect(()=>{let active=true;load().then(v=>{if(active)set(v)},()=>{if(active)set("Unavailable")});return ()=>{active=false}},[load]); | <p role="status">{value||"Loading…"}</p>
+Retryable request panel | const [attempt,retry]=useState(0);const [state,set]=useState("Loading…");useEffect(()=>{let active=true;load().then(v=>{if(active)set(v)},()=>{if(active)set("Failed")});return ()=>{active=false}},[attempt,load]); | <div><output>{state}</output>{state==="Failed"&&<button onClick={()=>{set("Loading…");retry(n=>n+1)}}>Retry</button>}</div>
+Deferred search indicator | const [q,set]=useState("");const result=useDeferredValue(q); | <label>Filter<input value={q} onChange={e=>set(e.target.value)}/><output aria-busy={q!==result}>{result}</output></label>
+Transition-driven panel selection | const [tab,set]=useState("Summary");const [pending,start]=useTransition(); | <section aria-busy={pending}>{["Summary","History"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>start(()=>set(t))}>{t}</button>)}<h2>{tab}</h2></section>
+[Browser integration]
+{label="Workspace"}:{label?:string}={}
+Online status monitor | const [online,set]=useState<boolean|null>(null);useEffect(()=>{const sync=()=>set(navigator.onLine);sync();window.addEventListener("online",sync);window.addEventListener("offline",sync);return ()=>{window.removeEventListener("online",sync);window.removeEventListener("offline",sync)}},[]); | <p role="status">{label}: {online===null?"Checking":online?"Online":"Offline"}</p>
+Viewport width readout | const [width,set]=useState<number|null>(null);useEffect(()=>{const update=()=>set(innerWidth);update();addEventListener("resize",update);return ()=>removeEventListener("resize",update)},[]); | <output>{label}: {width??"…"} px</output>
+Page visibility monitor | const [visible,set]=useState(true);useEffect(()=>{const change=()=>set(!document.hidden);change();document.addEventListener("visibilitychange",change);return ()=>document.removeEventListener("visibilitychange",change)},[]); | <span>{label} · {visible?"Visible":"Hidden"}</span>
+Reduced motion preference label | const [reduced,set]=useState(false);useEffect(()=>{const media=matchMedia("(prefers-reduced-motion: reduce)");const sync=()=>set(media.matches);sync();media.addEventListener("change",sync);return ()=>media.removeEventListener("change",sync)},[]); | <span>{label}: {reduced?"Reduced motion":"Standard motion"}</span>
+Resize observer measurement | const ref=useRef<HTMLDivElement>(null);const [width,set]=useState(0);useEffect(()=>{if(!ref.current)return;const observer=new ResizeObserver(([entry])=>set(Math.round(entry.contentRect.width)));observer.observe(ref.current);return ()=>observer.disconnect()},[]); | <div ref={ref}>{label}: {width} px wide</div>
+[Timers]
+{seconds=10}:{seconds?:number}={}
+Countdown timer | const [left,set]=useState(seconds);useEffect(()=>{if(left<=0)return;const timer=setTimeout(()=>set(n=>n-1),1000);return ()=>clearTimeout(timer)},[left]); | <output>{left>0?left+" seconds":"Time is up"}</output>
+Start stop stopwatch | const [running,run]=useState(false);const [ticks,set]=useState(0);useEffect(()=>{if(!running)return;const start=Date.now()-ticks*1000;const timer=setInterval(()=>set(Math.floor((Date.now()-start)/1000)),200);return ()=>clearInterval(timer)},[running]); | <div><output>{ticks}s</output><button onClick={()=>run(!running)}>{running?"Stop":"Start"}</button></div>
+Delayed hint | const [ready,set]=useState(false);useEffect(()=>{set(false);const timer=setTimeout(()=>set(true),Math.max(0,seconds)*1000);return ()=>clearTimeout(timer)},[seconds]); | ready?<p>Need help? Open the guide.</p>:null
+Cooldown button | const [until,set]=useState(0);useEffect(()=>{if(!until)return;const timer=setTimeout(()=>set(0),Math.max(0,until-Date.now()));return ()=>clearTimeout(timer)},[until]); | <button disabled={!!until} onClick={()=>set(Date.now()+seconds*1000)}>{until?"Cooling down":"Start cooldown"}</button>
+Inactivity hint field | const [value,set]=useState("");const [idle,hint]=useState(false);useEffect(()=>{hint(false);const t=setTimeout(()=>hint(true),seconds*1000);return ()=>clearTimeout(t)},[value,seconds]); | <label>Draft<input value={value} onChange={e=>set(e.target.value)}/>{idle&&<small>Pause detected. Your draft is still here.</small>}</label>
+[State management]
+{initial=0}:{initial?:number}={}
+Undo counter | const [history,set]=useState([initial]); | <div><output>{history.at(-1)}</output><button onClick={()=>set(h=>[...h,h[h.length-1]+1])}>Increment</button><button disabled={history.length<2} onClick={()=>set(h=>h.slice(0,-1))}>Undo</button></div>
+Reducer counter | const [count,dispatch]=useReducer((n:number,a:"add"|"reset")=>a==="reset"?initial:n+1,initial); | <div><output>{count}</output><button onClick={()=>dispatch("add")}>Add</button><button onClick={()=>dispatch("reset")}>Reset</button></div>
+Bounded rating control | const [rating,set]=useState(initial); | <fieldset><legend>Rating</legend>{[1,2,3,4,5].map(n=><button type="button" key={n} aria-pressed={rating===n} onClick={()=>set(n)}>{n}</button>)}</fieldset>
+Two-counter transfer | const [left,set]=useState(initial);const [right,move]=useState(0); | <button disabled={left<=0} onClick={()=>{set(n=>n-1);move(n=>n+1)}}>Move one · Available {left} · Assigned {right}</button>
+Snapshot comparison | const [value,set]=useState(initial);const [saved,save]=useState(initial); | <div><label>Value<input type="number" value={value} onChange={e=>set(Number(e.target.value))}/></label><button onClick={()=>save(value)}>Take snapshot</button><output>Change: {value-saved}</output></div>
+[Identity and profiles]
+{name="Mira Bell",role="Editor"}:{name?:string;role?:string}={}
+Profile identity line | <header><strong>{name}</strong> <small>{role}</small></header>
+Role badge with explanation | <abbr title={name+" has the "+role+" role"}>{role}</abbr>
+Contact email shortcut | const subject=encodeURIComponent("For "+name+" · "+role); | <a href={"mailto:?subject="+subject}>Draft a message for {name}</a>
+Editable display name | const [value,set]=useState(name); | <section><h2>{value||"Unnamed profile"}</h2><label>Display name<input value={value} onChange={e=>set(e.target.value)}/></label><small>{role}</small></section>
+Expandable author biography | <details><summary>About {name}</summary><dl><dt>Contributor</dt><dd>{name}</dd><dt>Role</dt><dd>{role}</dd></dl></details>

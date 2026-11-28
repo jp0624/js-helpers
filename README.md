@@ -1,6 +1,6 @@
 # Dev Helpers
 
-A searchable reference with 1,922 examples across eight sections.
+A searchable reference with 2,172 examples across ten sections.
 
 | Section | Examples | How to use them |
 | --- | ---: | --- |
@@ -8,6 +8,8 @@ A searchable reference with 1,922 examples across eight sections.
 | SQL | 250 | Self-contained SQLite queries and database exercises |
 | Node.js | 250 | Server runtime APIs using native ES modules |
 | TypeScript | 250 | Strictly type-checked examples with executable output |
+| React | 125 | Typed components with runnable browser previews |
+| Next.js | 125 | App Router components with file placement and TSX downloads |
 | UI Components | 250 | Responsive, standalone website patterns with live previews |
 | Python | 250 | Runnable examples using the standard library |
 | CSS | 224 | Native CSS and HTML with browser previews |

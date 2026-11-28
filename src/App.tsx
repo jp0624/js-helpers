@@ -1,17 +1,21 @@
-import {useEffect,useLayoutEffect,useMemo,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useMemo,useState} from 'react';
 import data from './examples.json';
 import sql from './catalog-sql.json';
 import node from './catalog-node.json';
 import typescript from './catalog-typescript.json';
+import reactCatalog from './catalog-react.json';
+import nextCatalog from './catalog-next.json';
 import components from './catalog-components.json';
 import shell from './component-shell.html?raw';
 import {componentDocument} from './component-document.mjs';
 import previewUrl from './style-previews.json?url';
 import './App.css';
-type Example={id:string;language:string;category:string;title:string;description:string;code:string;output:string;source:string;legacy?:boolean};
-const examples: Example[] = [...data, ...sql, ...node, ...typescript, ...components];
+type Example={id:string;language:string;category:string;title:string;description:string;code:string;output:string;source:string;filename?:string;legacy?:boolean};
+const examples: Example[] = [...data, ...sql, ...node, ...typescript, ...components,...reactCatalog,...nextCatalog];
 const languages = {
   'UI Components': {short: 'UI', runtime: 'HTML & CSS', extension: '.html', note: 'Download the standalone HTML file to try the component in your browser.'},
+  React: {short:'React',runtime:'React 19 · TSX',extension:'.tsx',note:'Import the downloaded component into your React project.'},
+  'Next.js': {short:'Next',runtime:'Next.js App Router',extension:'.tsx',note:'Use the path in the first comment to place this TSX file in your App Router project.'},
   JavaScript: { short: 'JS', runtime: 'Node.js 24', extension: '.mjs', note: 'Run with Node.js 24. Examples use built-in APIs.' },
   Python: { short: 'PY', runtime: 'Python 3.11+', extension: '.py', note: 'Run with Python 3.11 or later. Standard library only.' },
   CSS: { short: 'CSS', runtime: 'Native CSS', extension: '.html', note: 'Open the downloaded HTML file in a modern browser.' },
@@ -36,12 +40,12 @@ function Artwork({ name, priority = false, onLoad }: { name: string; priority?: 
  return <img className="parallax-art" src={'/images/' + name + '.webp'} srcSet={'/images/' + name + '-small.webp 768w, /images/' + name + '.webp 1536w'} sizes="100vw" width={1536} height={1024} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} decoding="async" alt="" onLoad={onLoad} />;
 }
 const heroSlides = [
- 'server-aisle',
  'developer-console',
+ 'developer-profile',
+ 'server-aisle',
+ 'pair-debugging',
+ 'engineer-rack',
  'compute-board',
- 'patch-panel',
- 'rack-terminal',
- 'compute-chamber',
 ];
 
 function Hero() {
@@ -70,12 +74,30 @@ function Hero() {
   if (ready.has(target)) setActive(target);
  }, [target, ready]);
 
+ const heroRef = useRef<HTMLElement>(null);
+ useEffect(() => {
+  const media=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let frame=0;
+  function update() {
+   frame=0;
+   const hero=heroRef.current;
+   if(!hero)return;
+   const bounds=hero.getBoundingClientRect();
+   const offset=media.matches?0:Math.max(-28,Math.min(45,-bounds.top*0.13));
+   hero.style.setProperty('--panel-offset',offset+'px');
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(update);}
+  update();
+  window.addEventListener('scroll',schedule,{passive:true});
+  media.addEventListener('change',schedule);
+  return ()=>{window.removeEventListener('scroll',schedule);media.removeEventListener('change',schedule);cancelAnimationFrame(frame);};
+ }, []);
  function showSlide(index: number) {
   setRequested(current => new Set([...current, index, (index + 1) % heroSlides.length]));
   setTarget(index);
  }
 
- return <section className="hero parallax-panel hero-carousel" aria-labelledby="hero-title">
+ return <section ref={heroRef} className="hero parallax-panel hero-carousel" aria-labelledby="hero-title">
   <div className="hero-slides" aria-hidden="true">
    {heroSlides.map((name, index) => <div key={name} className="hero-slide" data-active={index === active}>
     {requested.has(index) && <Artwork name={name} priority={index === 0} onLoad={() => setReady(current => current.has(index) ? current : new Set([...current, index]))} />}
@@ -84,9 +106,15 @@ function Hero() {
   <div className="hero-content">
    <p className="eyebrow">DEVELOPER REFERENCE</p>
    <h1 id="hero-title">The code<br/><span>reference.</span></h1>
-   <p className="intro">Browse {examples.length.toLocaleString('en-CA')} snippets across eight reference sections. Find a pattern, inspect its output, and take the code into your project.</p>
+   <p className="intro">Find a working example, see what it does, and take the code into your project.</p>
    <a className="hero-link" href="#library">Explore the library <span aria-hidden="true">↓</span></a>
   </div>
+  <figure className="hero-terminal" aria-label="JavaScript example">
+   <figcaption><span className="terminal-lamp" aria-hidden="true"/> unique.mjs <span>JavaScript</span></figcaption>
+   <pre><code><span className="token-keyword">const</span> unique = values =&gt;{'\n'}  [...<span className="token-keyword">new</span> Set(values)];{'\n\n'}unique([1, 2, 2, 3]);{'\n'}<span className="token-output">// → [1, 2, 3]</span></code></pre>
+   <a href="/reference/javascript/javascript-1/">Open this snippet ↗</a>
+  </figure>
+  <div className="hero-inventory"><strong>{examples.length.toLocaleString('en-CA')} <span>snippets</span></strong><nav aria-label="Examples per section">{languageNames.map(name=><a key={name} href={'/reference/'+languageSlug(name)+'/'}><b>{sectionCounts.get(name)}</b> {name}</a>)}</nav></div>
   <div className="hero-controls" role="group" aria-label="Hero imagery">
    {heroSlides.map((name, index) => <button className="hero-dot" key={name} type="button" aria-label={'Show image ' + (index + 1) + ' of ' + heroSlides.length} aria-pressed={index === active} onClick={() => {setPlaying(false);showSlide(index);}} />)}
    <button className="hero-playback" type="button" onClick={() => setPlaying(current => !current)} aria-label={playing ? 'Pause hero rotation' : 'Play hero rotation'}>
@@ -106,7 +134,7 @@ function jumpOnMobile(id: string) {
  }
 }
 const logoFiles: Record<Language, string> = {
- 'UI Components': 'components', SQL: 'sqlite', 'Node.js': 'nodejs', TypeScript: 'typescript', JavaScript: 'javascript', Python: 'python', CSS: 'css', 'Tailwind CSS': 'tailwindcss',
+ React:'react','Next.js':'nextjs','UI Components': 'components', SQL: 'sqlite', 'Node.js': 'nodejs', TypeScript: 'typescript', JavaScript: 'javascript', Python: 'python', CSS: 'css', 'Tailwind CSS': 'tailwindcss',
 };
 
 function LanguageCardContent({ language }: { language: Language }) {
@@ -117,6 +145,7 @@ function LanguageCardContent({ language }: { language: Language }) {
  </>;
 }
 const languageNames = [...new Set(examples.map(e=>e.language as Language))];
+const sectionCounts = new Map(languageNames.map(name=>[name,examples.filter(e=>e.language===name).length]));
 const archivedCount = examples.filter(example => example.legacy).length;
 export default function App(){
  const [language,setLanguage]=useState<Language>(initialLanguage ?? 'JavaScript'),[category,setCategory]=useState('All categories'),[query,setQuery]=useState(''),[selected,setSelected]=useState(initialExample?.id ?? 'javascript-1'),[dark,setDark]=useState(()=>document.documentElement.dataset.theme==='dark'),[message,setMessage]=useState(''),[onlySaved,setOnlySaved]=useState(false);
@@ -199,7 +228,7 @@ export default function App(){
   const url = URL.createObjectURL(new Blob([preview ?? active.code], {type}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = active.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '') + extension;
+  link.download = active.filename ?? active.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '') + extension;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   setMessage('Snippet downloaded.');
@@ -209,11 +238,11 @@ export default function App(){
  <section id="library" className="library"><div className="library-head"><div><h2>Example library</h2></div><div className="language-tabs" role="group" aria-label="Language">{languageNames.map(lang=><button key={lang} aria-pressed={language===lang} onClick={()=>{setLanguage(lang);setQuery('');setCategory('All categories');setMessage('')}}><LanguageCardContent language={lang} /></button>)}</div></div>
  <div className="filters"><label className="search">⌕ <input aria-label="Search examples" value={query} onChange={e=>setQuery(e.target.value)} placeholder={"Search " + language + " examples…"}/></label><label className="category-select"><span className="sr-only">Category</span><select aria-label="Category" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><button className={onlySaved?'chosen':''} aria-pressed={onlySaved} onClick={()=>setOnlySaved(!onlySaved)}>☆ Saved ({examples.filter(e=>e.language===language && saved.includes(e.id)).length})</button></div>
  <div className="workspace"><aside id="example-results" tabIndex={-1}><div className="result-label">{filtered.length} EXAMPLES <span>{languages[language].runtime}</span></div><div className="results">{filtered.map(e=><button className={active?.id===e.id?'selected':''} key={e.id} onClick={()=>openSnippet(e.id)} aria-pressed={active?.id===e.id}><span className="category">{e.category}</span><strong>{e.title}</strong>{saved.includes(e.id) && <small>★ Saved</small>}</button>)}{!filtered.length&&<p className="empty">No examples match. Try another term or clear your filters.</p>}</div></aside>
- <article className="detail" id="example-reader" tabIndex={-1}>{active?<>{(history.state?.inlineSnippet || params.has('example')) && <div className="reader-trail"><a className="snippet-back" data-reference-back href={'/reference/'+languageSlug(language)+'/'}>← Back</a><nav aria-label="Breadcrumb"><a href="/#library">Library</a> / <a href={'/reference/'+languageSlug(language)+'/'}>{language}</a> / <span>{active.category}</span> / <span aria-current="page">{active.title}</span></nav></div>}<div className="detail-head"><div><p className="eyebrow">{active.category}</p><h3>{active.title}</h3></div><button className="save" onClick={()=>bookmark(active.id)} aria-label={saved.includes(active.id)?'Remove saved example':'Save example'} aria-pressed={saved.includes(active.id)}>{saved.includes(active.id)?'★':'☆'}</button></div><p className="description">{active.description}</p><div className="code-toolbar"><span>{active.legacy ? 'original snippet' : 'example' + languages[language].extension}</span><div><button onClick={copy}>Copy code</button><button onClick={download} disabled={isStyleSection && !preview}>Download ↓</button></div></div><pre className="code" tabIndex={0} aria-label="Example code"><code>{isComponent ? preview : active.code}</code></pre>{(isStyleSection || isComponent) && <section className="example-preview" aria-label="Live preview">
+ <article className="detail" id="example-reader" tabIndex={-1}>{active?<>{(history.state?.inlineSnippet || params.has('example')) && <div className="reader-trail"><a className="snippet-back" data-reference-back href={'/reference/'+languageSlug(language)+'/'}>← Back</a><nav aria-label="Breadcrumb"><a href="/#library">Library</a> / <a href={'/reference/'+languageSlug(language)+'/'}>{language}</a> / <span>{active.category}</span> / <span aria-current="page">{active.title}</span></nav></div>}<div className="detail-head"><div><p className="eyebrow">{active.category}</p><h3>{active.title}</h3></div><button className="save" onClick={()=>bookmark(active.id)} aria-label={saved.includes(active.id)?'Remove saved example':'Save example'} aria-pressed={saved.includes(active.id)}>{saved.includes(active.id)?'★':'☆'}</button></div><p className="description">{active.description}</p><div className="code-toolbar"><span>{active.legacy ? 'original snippet' : (active.filename ?? 'example' + languages[language].extension)}</span><div><button onClick={copy}>Copy code</button><button onClick={download} disabled={isStyleSection && !preview}>Download ↓</button></div></div><pre className="code" tabIndex={0} aria-label="Example code"><code>{isComponent ? preview : active.code}</code></pre>{(isStyleSection || isComponent || language==='React') && <section className="example-preview" aria-label="Live preview">
  <div className="preview-heading"><p className="eyebrow">LIVE PREVIEW</p><label>Viewport <select disabled={!preview} value={previewWidth} onChange={event => setPreviewWidth(event.target.value)}>
  <option value="100%">Fit panel</option><option value="320px">320 px</option><option value="640px">640 px</option><option value="1024px">1024 px</option>
  </select></label></div>
- {preview ? <div className="preview-viewport"><iframe key={active.id} title={active.title + ' preview'} sandbox={isComponent ? "allow-scripts allow-modals allow-downloads" : ""} srcDoc={preview} style={{width: previewWidth}} /></div>
+ {language==='React' ? <div className="preview-viewport"><iframe key={active.id} title={active.title+' preview'} sandbox="allow-scripts allow-modals allow-downloads" src={'/react-preview/#'+active.id} style={{width:previewWidth}} /></div> : preview ? <div className="preview-viewport"><iframe key={active.id} title={active.title + ' preview'} sandbox={isComponent ? "allow-scripts allow-modals allow-downloads" : ""} srcDoc={preview} style={{width: previewWidth}} /></div>
  : previewError ? <p className="description" role="status">The preview couldn't load. <button onClick={() => {setPreviewError(false); setPreviewAttempt(attempt => attempt + 1)}}>Retry preview</button></p>
  : <p className="description" role="status">Loading preview…</p>}
  </section>}{active.output&&<div className="output"><p className="eyebrow">OUTPUT</p><pre>{active.output}</pre></div>}<a className="reader-link" href={'/reference/' + languageSlug(language) + '/' + active.id + '/'}>Open reference page ↗</a><p className="runtime-note">{active.legacy?'Original source preserved; React fragments need their original component context.':languages[language].note}</p><p role="status" className="feedback">{message}</p></>:<div className="empty"><h3>A fresh search?</h3><p>Clear the search or choose another category.</p><button onClick={()=>{setQuery('');setCategory('All categories');setOnlySaved(false)}}>Reset filters</button></div>}</article></div></section>

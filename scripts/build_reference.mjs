@@ -7,7 +7,7 @@ const site = 'https://js-helpers.vercel.app';
 const project = 'https://github.com/jp0624/js-helpers';
 const socialImage = site + '/images/dev-helpers-share.jpg';
 const dist = 'dist';
-const examples = (await Promise.all(['examples','catalog-sql','catalog-node','catalog-typescript','catalog-components'].map(async name => JSON.parse(await readFile('src/'+name+'.json','utf8'))))).flat();
+const examples = (await Promise.all(['examples','catalog-sql','catalog-node','catalog-typescript','catalog-components','catalog-react','catalog-next'].map(async name => JSON.parse(await readFile('src/'+name+'.json','utf8'))))).flat();
 const home = await readFile(join(dist, 'index.html'), 'utf8');
 const stylesheet = home.match(/<link rel="stylesheet"[^>]+>/)?.[0];
 const themeScript = home.match(/<script>try\{document\.documentElement[^<]+<\/script>/)?.[0] ?? '';
@@ -39,17 +39,17 @@ function pageHead({ title, description, path, schema, type = 'website' }) {
     meta('property', 'og:image', socialImage),
     meta('property', 'og:image:width', '1200'),
     meta('property', 'og:image:height', '630'),
-    meta('property', 'og:image:alt', 'Copper light along a black server aisle'),
+    meta('property', 'og:image:alt', 'Developer working at a copper-lit coding workstation'),
     meta('name', 'twitter:card', 'summary_large_image'),
     meta('name', 'twitter:title', title),
     meta('name', 'twitter:description', description),
     meta('name', 'twitter:image', socialImage),
-    meta('name', 'twitter:image:alt', 'Copper light along a black server aisle'),
+    meta('name', 'twitter:image:alt', 'Developer working at a copper-lit coding workstation'),
     '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', ...schema }).replaceAll('<', '\\u003c') + '</script>',
   ].join('\n');
 }
 
-const homepageDescription = 'Search ' + examples.length + ' practical JavaScript, Python, CSS, Tailwind CSS, SQL, Node.js TypeScript and responsive UI component examples. Read source code, inspect outputs, and try live layout previews.';
+const homepageDescription = 'Search ' + examples.length + ' practical JavaScript, Python, CSS, Tailwind CSS, SQL, Node.js, TypeScript, React, Next.js and responsive UI component examples. Read source code, inspect outputs, and try live layout previews.';
 await writeFile(join(dist, 'index.html'), home.replace('<!-- page-head -->', pageHead({
   title: 'Dev Helpers | Code Snippets for Web, Server & SQL',
   description: homepageDescription,
@@ -59,6 +59,8 @@ await writeFile(join(dist, 'index.html'), home.replace('<!-- page-head -->', pag
 
 const referenceArt = {
   'UI Components': { logo:'components', image:'developer-console' },
+  React: {logo:'react',image:'pair-debugging'},
+  'Next.js': {logo:'nextjs',image:'developer-profile'},
   SQL: { logo: 'sqlite', image: 'compute-chamber' },
   'Node.js': { logo: 'nodejs', image: 'rack-terminal' },
   TypeScript: { logo: 'typescript', image: 'developer-console' },
@@ -152,6 +154,7 @@ for (const language of languages) {
     }, referenceHero(language, example.description, example), '<article>' +
       '<p><a href="/?example=' + encodeURIComponent(example.id) + '#library">Open this example in the interactive library</a></p>' +
       (language==='UI Components' ? '<h2>Live preview</h2><iframe class="reference-preview" loading="lazy" title="'+escape(example.title)+' preview" sandbox="allow-scripts allow-modals allow-downloads" srcdoc="'+escape(componentDocument(componentShell,example))+'"></iframe>' : '') +
+      (language==='React' ? '<h2>Live preview</h2><iframe class="reference-preview" loading="lazy" title="'+escape(example.title)+' preview" sandbox="allow-scripts allow-modals allow-downloads" src="/react-preview/#'+example.id+'"></iframe>' : '') +
       '<h2>Source code</h2><pre class="code" tabindex="0"><code>' + escape(example.language==='UI Components' ? componentDocument(componentShell,example) : example.code) + '</code></pre>' +
       (example.output ? '<h2>Sample output</h2><pre class="code" tabindex="0">' + escape(example.output) + '</pre>' : '') +
       '</article>');
