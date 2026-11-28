@@ -42,12 +42,12 @@
 }
 
 :root {
-  --bg: #151413;
-  --surface: #1d1b1a;
-  --raised: #272321;
+  --bg: #000000;
+  --surface: #080808;
+  --raised: #1b1918;
   --fg: #faf5f1;
   --muted: #c0b3aa;
-  --line: #433830;
+  --line: #38322e;
   --accent: #eda981;
   --code: #f1d7c7;
   --accent-ink: #17110e;
