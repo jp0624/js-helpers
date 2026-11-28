@@ -55,8 +55,28 @@ await writeFile(join(dist, 'index.html'), home.replace('<!-- page-head -->', pag
   schema: { '@type': 'WebSite', name: 'Dev Helpers', url: site + '/', description: homepageDescription, inLanguage: 'en' },
 })));
 
+const referenceArt = {
+  JavaScript: { logo: 'javascript', image: 'copper-prism' },
+  Python: { logo: 'python', image: 'copper-filaments' },
+  CSS: { logo: 'css', image: 'copper-discs' },
+  'Tailwind CSS': { logo: 'tailwindcss', image: 'copper-rails' },
+};
+
+function referenceHero(language, description, example) {
+  const { logo, image } = referenceArt[language];
+  const title = example ? example.title : language + ' code examples';
+  const trail = example
+    ? '<a href="' + languagePath(language) + '">' + escape(language) + '</a> / ' + escape(example.category)
+    : escape(language);
+  return '<section class="language-hero' + (example ? ' compact' : '') + '">' +
+    '<img class="language-art" alt="" width="1536" height="1024" fetchpriority="high" src="/images/' + image + '.webp" srcset="/images/' + image + '-small.webp 768w, /images/' + image + '.webp 1536w" sizes="100vw">' +
+    '<div class="language-hero-inner"><div class="language-copy"><nav aria-label="Breadcrumb"><a href="/">Dev Helpers</a> / ' + trail + '</nav>' +
+    '<h1>' + escape(title) + '</h1><p>' + escape(description) + '</p></div>' +
+    '<div class="language-emblem" aria-hidden="true"><img src="/images/languages/' + logo + '.svg" alt="" width="96" height="96"></div></div></section>';
+}
+
 const paths = ['/'];
-async function writePage(metadata, article) {
+async function writePage(metadata, hero, article) {
   const directory = join(dist, metadata.path.slice(1));
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'index.html'), [
@@ -69,7 +89,7 @@ async function writePage(metadata, article) {
     pageHead(metadata),
     '</head><body>',
     '<header><a class="brand" href="/">Dev <span class="brand-light">Helpers</span></a><a href="/#library">Open library</a></header>',
-    '<main class="reference-page">' + article + '</main>',
+    '<main class="reference-layout">' + hero + '<div class="reference-page">' + article + '</div></main>',
     '</body></html>',
   ].join('\n'));
   paths.push(metadata.path);
@@ -105,8 +125,7 @@ for (const language of languages) {
       { '@type': 'CollectionPage', name: language + ' Code Examples', url: site + languagePath(language), description, inLanguage: 'en' },
       breadcrumbs(language),
     ] },
-  }, '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Dev Helpers</a> / ' + escape(language) + '</nav>' +
-    '<h1>' + escape(language) + ' code examples</h1><p class="intro">' + escape(description) + '</p>' +
+  }, referenceHero(language, description),
     '<nav aria-label="Other languages">' + languages.filter(item => item !== language).map(item =>
       '<a href="' + languagePath(item) + '">' + escape(item) + '</a>').join(' · ') +
     '</nav><details class="topic-index"><summary>Jump to a topic</summary><nav aria-label="Topics">' + topicIndex + '</nav></details>' + groups);
@@ -121,9 +140,7 @@ for (const language of languages) {
         { '@type': 'TechArticle', headline: example.title, description, url: site + path, mainEntityOfPage: site + path, articleSection: example.category, inLanguage: 'en', isPartOf: { '@type': 'CollectionPage', url: site + languagePath(language) } },
         breadcrumbs(language, example),
       ] },
-    }, '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Dev Helpers</a> / <a href="' +
-      languagePath(language) + '">' + escape(language) + '</a> / ' + escape(example.category) + '</nav>' +
-      '<article><h1>' + escape(example.title) + '</h1><p class="intro">' + escape(example.description) + '</p>' +
+    }, referenceHero(language, example.description, example), '<article>' +
       '<p><a href="/?example=' + encodeURIComponent(example.id) + '#library">Open this example in the interactive library</a></p>' +
       '<h2>Source code</h2><pre class="code" tabindex="0"><code>' + escape(example.code) + '</code></pre>' +
       (example.output ? '<h2>Sample output</h2><pre class="code" tabindex="0">' + escape(example.output) + '</pre>' : '') +

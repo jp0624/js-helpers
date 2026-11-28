@@ -260,3 +260,51 @@ header { position:sticky; top:0; z-index:8; padding-block:12px; background:color
 @media (max-width: 700px) {
   .library-layout { --content-width: calc(100% - 40px); }
 }
+
+main.reference-layout { max-width:none; padding:0; }
+.reference-layout .reference-page { width:min(90%,1000px); margin:auto; }
+.language-hero {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:#070605;
+  color:#fff;
+  border-bottom:1px solid #694533;
+}
+.language-art,.language-hero::after { position:absolute; inset:0; width:100%; height:100%; }
+.language-art { z-index:-2; object-fit:cover; object-position:center 52%; }
+.language-hero::after {
+  content:"";
+  z-index:-1;
+  background:linear-gradient(90deg,#080605fb 0%,#080605ed 32%,#100a07bb 62%,#08060544 100%);
+}
+.language-hero-inner {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:clamp(20px,6vw,100px);
+  width:min(90%,1100px);
+  margin:auto;
+  padding-block:clamp(48px,7vw,110px);
+}
+.language-copy nav { font-size:13px; color:#f0c5ab; }
+.language-copy nav a { text-decoration:underline; text-underline-offset:3px; }
+.language-copy h1 { margin:20px 0 14px; font-size:clamp(35px,5.5vw,78px); letter-spacing:-.05em; overflow-wrap:anywhere; }
+.language-copy p { max-width:62ch; margin:0; font-size:16px; line-height:1.6; color:#f0dfd6; }
+.language-emblem {
+  display:grid; place-items:center;
+  width:clamp(90px,14vw,180px); aspect-ratio:1;
+  border-radius:24%; border:2px solid transparent;
+  background:linear-gradient(145deg,#29221f,#090807 65%) padding-box,linear-gradient(135deg,#ffdbc2,#734329 42%,#d89b79 68%,#4d2e21) border-box;
+  box-shadow:inset 0 0 0 5px #181311,0 16px 40px #0008;
+}
+.language-emblem img { width:56%; height:56%; object-fit:contain; }
+.language-hero.compact .language-hero-inner { padding-block:clamp(30px,4vw,64px); }
+.language-hero.compact h1 { font-size:clamp(30px,4vw,54px); }
+.language-hero.compact .language-emblem { width:clamp(70px,9vw,116px); }
+@media(max-width:600px){
+  .language-hero-inner { grid-template-columns:1fr; gap:16px; padding-block:28px; }
+  .language-emblem,.language-hero.compact .language-emblem { grid-row:1; width:64px; }
+  .language-copy h1 { margin-top:14px; }
+  .language-copy p { font-size:14px; }
+}
