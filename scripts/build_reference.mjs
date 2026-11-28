@@ -93,8 +93,9 @@ for (const language of languages) {
   const entries = examples.filter(example => example.language === language);
   const categories = Map.groupBy(entries, example => example.category);
   const description = 'Browse ' + entries.length + ' ' + language + ' code examples across ' + categories.size + ' topics, including ' + [...categories.keys()].slice(0, 3).map(category => category.toLowerCase()).join(', ') + '.';
-  const groups = [...categories].map(([category, items]) =>
-    '<section><h2>' + escape(category) + '</h2><ul>' +
+  const topicIndex = [...categories.keys()].map((category, index) => '<a href="#topic-' + index + '">' + escape(category) + '</a>').join('');
+  const groups = [...categories].map(([category, items], index) =>
+    '<section class="topic-group" id="topic-' + index + '"><h2>' + escape(category) + '</h2><ul>' +
     items.map(example => '<li><a href="' + examplePath(example) + '">' + escape(example.title) + '</a></li>').join('\n') +
     '</ul></section>',
   ).join('\n');
@@ -108,7 +109,7 @@ for (const language of languages) {
     '<h1>' + escape(language) + ' code examples</h1><p class="intro">' + escape(description) + '</p>' +
     '<nav aria-label="Other languages">' + languages.filter(item => item !== language).map(item =>
       '<a href="' + languagePath(item) + '">' + escape(item) + '</a>').join(' · ') +
-    '</nav>' + groups);
+    '</nav><details class="topic-index"><summary>Jump to a topic</summary><nav aria-label="Topics">' + topicIndex + '</nav></details>' + groups);
 
   for (const example of entries) {
     const path = examplePath(example);
