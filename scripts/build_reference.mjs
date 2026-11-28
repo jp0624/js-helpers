@@ -1,0 +1,138 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const site = 'https://js-helpers.vercel.app';
+const project = 'https://github.com/jp0624/js-helpers';
+const socialImage = site + '/images/dev-helpers-share.jpg';
+const dist = 'dist';
+const examples = JSON.parse(await readFile('src/examples.json', 'utf8'));
+const home = await readFile(join(dist, 'index.html'), 'utf8');
+const stylesheet = home.match(/<link rel="stylesheet"[^>]+>/)?.[0];
+const themeScript = home.match(/<script>try\{document\.documentElement[^<]+<\/script>/)?.[0] ?? '';
+if (!stylesheet || !themeScript || !home.includes('<!-- page-head -->')) {
+  throw new Error('Could not find the stylesheet, theme initializer or metadata placeholder in the Vite build');
+}
+
+const escape = value => value.replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[character]);
+const slug = text => text.toLowerCase().replaceAll(' ', '-');
+const languagePath = language => '/reference/' + slug(language) + '/';
+const examplePath = example => languagePath(example.language) + example.id + '/';
+const languages = [...new Set(examples.map(example => example.language))];
+
+function pageHead({ title, description, path, schema, type = 'website' }) {
+  const url = site + path;
+  const meta = (key, name, value) => '<meta ' + key + '="' + name + '" content="' + escape(value) + '">';
+  return [
+    '<title>' + escape(title) + '</title>',
+    meta('name', 'description', description),
+    meta('name', 'robots', 'index,follow,max-image-preview:large'),
+    '<link rel="canonical" href="' + url + '">',
+    meta('property', 'og:type', type),
+    meta('property', 'og:site_name', 'Dev Helpers'),
+    meta('property', 'og:title', title),
+    meta('property', 'og:description', description),
+    meta('property', 'og:url', url),
+    meta('property', 'og:image', socialImage),
+    meta('property', 'og:image:width', '1200'),
+    meta('property', 'og:image:height', '630'),
+    meta('property', 'og:image:alt', 'Brushed copper ribbon draped over charcoal blocks'),
+    meta('name', 'twitter:card', 'summary_large_image'),
+    meta('name', 'twitter:title', title),
+    meta('name', 'twitter:description', description),
+    meta('name', 'twitter:image', socialImage),
+    meta('name', 'twitter:image:alt', 'Brushed copper ribbon draped over charcoal blocks'),
+    '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', ...schema }).replaceAll('<', '\\u003c') + '</script>',
+  ].join('\n');
+}
+
+const homepageDescription = 'Search ' + examples.length + ' practical JavaScript, Python, CSS and Tailwind CSS examples. Read source code, inspect outputs, and try live layout previews.';
+await writeFile(join(dist, 'index.html'), home.replace('<!-- page-head -->', pageHead({
+  title: 'Dev Helpers | JavaScript, Python, CSS & Tailwind Examples',
+  description: homepageDescription,
+  path: '/',
+  schema: { '@type': 'WebSite', name: 'Dev Helpers', url: site + '/', description: homepageDescription, inLanguage: 'en' },
+})));
+
+const paths = ['/'];
+async function writePage(metadata, article) {
+  const directory = join(dist, metadata.path.slice(1));
+  await mkdir(directory, { recursive: true });
+  await writeFile(join(directory, 'index.html'), [
+    '<!doctype html>',
+    '<html lang="en" data-theme="dark"><head>',
+    '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
+    themeScript,
+    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+    stylesheet,
+    pageHead(metadata),
+    '</head><body>',
+    '<header><a class="brand" href="/">Dev <span class="brand-light">Helpers</span></a><a href="/#library">Open library</a></header>',
+    '<main class="reference-page">' + article + '</main>',
+    '</body></html>',
+  ].join('\n'));
+  paths.push(metadata.path);
+}
+
+function breadcrumbs(language, example) {
+  const path = [
+    ['Dev Helpers', '/'],
+    [language, languagePath(language)],
+    ...(example ? [[example.title, examplePath(example)]] : []),
+  ];
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: path.map(([name, href], index) => ({
+      '@type': 'ListItem', position: index + 1, name, item: site + href,
+    })),
+  };
+}
+
+for (const language of languages) {
+  const entries = examples.filter(example => example.language === language);
+  const categories = Map.groupBy(entries, example => example.category);
+  const description = 'Browse ' + entries.length + ' ' + language + ' code examples across ' + categories.size + ' topics, including ' + [...categories.keys()].slice(0, 3).map(category => category.toLowerCase()).join(', ') + '.';
+  const groups = [...categories].map(([category, items]) =>
+    '<section><h2>' + escape(category) + '</h2><ul>' +
+    items.map(example => '<li><a href="' + examplePath(example) + '">' + escape(example.title) + '</a></li>').join('\n') +
+    '</ul></section>',
+  ).join('\n');
+  await writePage({
+    title: language + ' Code Examples | Dev Helpers', description, path: languagePath(language),
+    schema: { '@graph': [
+      { '@type': 'CollectionPage', name: language + ' Code Examples', url: site + languagePath(language), description, inLanguage: 'en' },
+      breadcrumbs(language),
+    ] },
+  }, '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Dev Helpers</a> / ' + escape(language) + '</nav>' +
+    '<h1>' + escape(language) + ' code examples</h1><p class="intro">' + escape(description) + '</p>' +
+    '<nav aria-label="Other languages">' + languages.filter(item => item !== language).map(item =>
+      '<a href="' + languagePath(item) + '">' + escape(item) + '</a>').join(' · ') +
+    '</nav>' + groups);
+
+  for (const example of entries) {
+    const path = examplePath(example);
+    const description = example.title + ' — a ' + language + ' example from the ' + example.category + ' reference' +
+      (example.output ? ', with source code and sample output.' : ', with source code.');
+    await writePage({
+      title: example.title + ' | ' + language + ' | Dev Helpers', description, path, type: 'article',
+      schema: { '@graph': [
+        { '@type': 'TechArticle', headline: example.title, description, url: site + path, mainEntityOfPage: site + path, articleSection: example.category, inLanguage: 'en', isPartOf: { '@type': 'CollectionPage', url: site + languagePath(language) } },
+        breadcrumbs(language, example),
+      ] },
+    }, '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Dev Helpers</a> / <a href="' +
+      languagePath(language) + '">' + escape(language) + '</a> / ' + escape(example.category) + '</nav>' +
+      '<article><h1>' + escape(example.title) + '</h1><p class="intro">' + escape(example.description) + '</p>' +
+      '<p><a href="/?example=' + encodeURIComponent(example.id) + '#library">Open this example in the interactive library</a></p>' +
+      '<h2>Source code</h2><pre class="code" tabindex="0"><code>' + escape(example.code) + '</code></pre>' +
+      (example.output ? '<h2>Sample output</h2><pre class="code" tabindex="0">' + escape(example.output) + '</pre>' : '') +
+      '</article>');
+  }
+}
+
+await writeFile(join(dist, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  paths.map(path => '  <url><loc>' + site + path + '</loc></url>').join('\n') + '\n</urlset>\n');
+await writeFile(join(dist, '404.html'), '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Dev Helpers</title>' +
+  themeScript + stylesheet + '</head><body><main class="reference-page"><h1>Page not found</h1><p><a href="/#library">Return to the Dev Helpers library</a></p></main></body></html>');
+console.log('Generated ' + paths.length + ' canonical URLs and sitemap entries.');

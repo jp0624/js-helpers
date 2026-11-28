@@ -40,3 +40,89 @@
   border: 0;
   background: #fff;
 }
+
+:root {
+  --bg: #151413;
+  --surface: #1d1b1a;
+  --raised: #272321;
+  --fg: #faf5f1;
+  --muted: #c0b3aa;
+  --line: #433830;
+  --accent: #eda981;
+  --code: #f1d7c7;
+  --accent-ink: #17110e;
+}
+html[data-theme=light] {
+  --bg: #f7f3ef;
+  --surface: #fff;
+  --raised: #eee7e1;
+  --fg: #201916;
+  --muted: #63544b;
+  --line: #d9cbc1;
+  --accent: #853f21;
+  --code: #38251c;
+  --accent-ink: #fff;
+}
+header { background: var(--surface); }
+header nav { display:flex; align-items:center; gap:clamp(12px,3vw,30px); font-size:13px; }
+header nav a:hover, footer a:hover { color:var(--accent); }
+.theme-toggle { display:grid; place-items:center; border-radius:50%; width:42px; height:42px; padding:0; color:var(--accent); }
+.language-tabs button[aria-pressed=true] { color:var(--accent-ink); }
+.parallax-panel {
+  position:relative;
+  isolation:isolate;
+  overflow:clip;
+  background:#100b08;
+  color:#fff6ef;
+  border:1px solid var(--line);
+  border-radius:16px;
+}
+.parallax-art {
+  position:absolute;
+  z-index:-2;
+  inset:-12% 0;
+  width:100%;
+  height:124%;
+  object-fit:cover;
+  object-position:65% 50%;
+}
+.parallax-panel::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(90deg,#100b08fa 0%,#100b08dc 32%,#100b0855 66%,transparent);
+}
+.hero {
+  display:grid;
+  grid-template-columns:1fr;
+  min-height:clamp(420px,52vw,610px);
+  align-items:center;
+  padding:clamp(26px,6vw,92px);
+  margin:clamp(20px,4vw,56px) 0 44px;
+}
+.hero-content,.reference-content { max-width:36rem; }
+.hero .eyebrow,.hero h1 span,.reference-banner .eyebrow { color:#eda981; }
+.hero .intro { color:#f0dcd0; max-width:32rem; }
+.hero-link { display:inline-flex; gap:24px; align-items:center; margin-top:12px; padding:12px 16px; border:1px solid #eda981; border-radius:8px; color:#fff2e9; font-size:14px; }
+.hero-link:hover { background:#eda981; color:#17110e; }
+.reference-banner { margin-top:40px; padding:clamp(24px,5vw,64px); }
+.reference-banner nav { display:flex; flex-wrap:wrap; gap:8px; }
+.reference-banner nav a { display:inline-flex; gap:8px; border:1px solid #b98363; border-radius:8px; background:#17100ddd; padding:9px 12px; font-size:13px; }
+.reference-banner nav a:hover { background:#eda981; color:#17110e; }
+.reference-page { max-width:1000px; padding-block:3rem; }
+.reference-page h1 { font-size:clamp(34px,6vw,58px); letter-spacing:-.045em; }
+.reference-page .breadcrumb,.reference-page .intro { color:var(--muted); }
+.reference-page a { text-decoration:underline; text-underline-offset:.18em; }
+.reference-page a:hover { color:var(--accent); }
+.reference-page ul { padding-inline-start:1.3rem; line-height:1.85; }
+.reference-page pre { border-top:1px solid var(--line); border-radius:9px; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) {
+    .parallax-art { animation: copper-drift linear both; animation-timeline:view(); animation-range:entry 0% exit 100%; }
+    @keyframes copper-drift { from { transform:translateY(-8%); } to { transform:translateY(8%); } }
+  }
+}
+@media(max-width:700px) {
+  .parallax-panel::before { background:linear-gradient(90deg,#100b08f7,#100b08af 67%,#100b0855); }
+}
