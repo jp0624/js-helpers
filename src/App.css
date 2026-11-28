@@ -239,3 +239,24 @@ header { position:sticky; top:0; z-index:8; padding-block:12px; background:color
 .reference-banner .language-tabs a { color:var(--fg); font-weight:400; }
 .reference-banner .language-tabs a:hover { background:var(--raised); color:var(--fg); }
 .language-tabs b img { display:block; object-fit:contain; }
+
+.library-layout {
+  --content-width: min(90%, 1296px);
+  --page-gutter: calc((100% - var(--content-width)) / 2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--content-width)) minmax(0, 1fr);
+  max-width: none;
+  padding: 0;
+}
+.library-layout > * { grid-column: 2; min-width: 0; }
+.library-layout > .parallax-panel {
+  grid-column: 1 / -1;
+  padding-inline: var(--page-gutter);
+  border-inline: 0;
+  border-radius: 0;
+}
+.library-layout > .hero { margin-top: 0; }
+.hero-controls { right: var(--page-gutter); }
+@media (max-width: 700px) {
+  .library-layout { --content-width: calc(100% - 40px); }
+}
