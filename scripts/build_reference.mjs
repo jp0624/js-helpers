@@ -1,13 +1,15 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { readCatalog, siteFooter } from './site-footer.mjs';
 import { componentDocument } from '../src/component-document.mjs';
 const componentShell = await readFile('src/component-shell.html','utf8');
 const site = 'https://js-helpers.vercel.app';
 const project = 'https://github.com/jp0624/js-helpers';
 const socialImage = site + '/images/dev-helpers-share.jpg';
 const dist = 'dist';
-const examples = (await Promise.all(['examples','catalog-sql','catalog-node','catalog-typescript','catalog-components','catalog-react','catalog-next','catalog-web'].map(async name => JSON.parse(await readFile('src/'+name+'.json','utf8'))))).flat();
+const examples = await readCatalog();
+const footer = siteFooter(examples);
 if (new Set(examples.map(e=>e.id)).size !== examples.length) throw Error('Duplicate reference ID');
 for (const [section, entries] of Map.groupBy(examples,e=>e.language)) {
   if (entries.length < 250 || entries.length > 300) throw Error(section+' is outside the requested range: '+entries.length);
@@ -101,7 +103,7 @@ async function writePage(metadata, hero, article) {
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'index.html'), [
     '<!doctype html>',
-    '<html lang="en" data-theme="dark"><head>',
+    '<html lang="en" id="top" data-theme="dark"><head>',
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
     themeScript,
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
@@ -110,6 +112,7 @@ async function writePage(metadata, hero, article) {
     '<script defer src="/reference-history.js"></script></head><body>',
     '<header><a class="brand" href="/">Dev <span class="brand-light">Helpers</span></a><a href="/#library">Open library</a></header>',
     '<main class="reference-layout">' + hero + '<div class="reference-page">' + article + '</div></main>',
+    footer,
     '</body></html>',
   ].join('\n'));
   paths.push(metadata.path);
@@ -171,6 +174,6 @@ for (const language of languages) {
 await writeFile(join(dist, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   paths.map(path => '  <url><loc>' + site + path + '</loc></url>').join('\n') + '\n</urlset>\n');
-await writeFile(join(dist, '404.html'), '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Dev Helpers</title>' +
-  themeScript + stylesheet + '</head><body><main class="reference-page"><h1>Page not found</h1><p><a href="/#library">Return to the Dev Helpers library</a></p></main></body></html>');
+await writeFile(join(dist, '404.html'), '<!doctype html><html lang="en" id="top" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Dev Helpers</title>' +
+  themeScript + stylesheet + '</head><body><main class="reference-page"><h1>Page not found</h1><p><a href="/#library">Return to the Dev Helpers library</a></p></main>' + footer + '</body></html>');
 console.log('Generated ' + paths.length + ' canonical URLs and sitemap entries.');

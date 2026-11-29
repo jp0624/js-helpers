@@ -147,7 +147,6 @@ function LanguageCardContent({ language }: { language: Language }) {
 }
 const languageNames = [...new Set(examples.map(e=>e.language as Language))];
 const sectionCounts = new Map(languageNames.map(name=>[name,examples.filter(e=>e.language===name).length]));
-const archivedCount = examples.filter(example => example.legacy).length;
 export default function App(){
  const [language,setLanguage]=useState<Language>(initialLanguage ?? 'JavaScript'),[category,setCategory]=useState('All categories'),[query,setQuery]=useState(''),[selected,setSelected]=useState(initialExample?.id ?? 'javascript-1'),[dark,setDark]=useState(()=>document.documentElement.dataset.theme==='dark'),[message,setMessage]=useState(''),[onlySaved,setOnlySaved]=useState(false);
  const [saved,setSaved]=useState<string[]>(()=>{try{const stored=JSON.parse(localStorage.getItem('devhelpers.saved')||'[]');return Array.isArray(stored)?stored:[]}catch{return []}});
@@ -248,5 +247,5 @@ export default function App(){
  : <p className="description" role="status">Loading preview…</p>}
  </section>}{active.output&&<div className="output"><p className="eyebrow">OUTPUT</p><pre>{active.output}</pre></div>}<a className="reader-link" href={'/reference/' + languageSlug(language) + '/' + active.id + '/'}>Open reference page ↗</a><p className="runtime-note">{active.legacy?'Original source preserved; React fragments need their original component context.':languages[language].note}</p><p role="status" className="feedback">{message}</p></>:<div className="empty"><h3>A fresh search?</h3><p>Clear the search or choose another category.</p><button onClick={()=>{setQuery('');setCategory('All categories');setOnlySaved(false)}}>Reset filters</button></div>}</article></div></section>
  <section id="reference" className="reference-banner parallax-panel"><Artwork name="compute-board" /><div className="reference-content"><p className="eyebrow">CODE REFERENCE</p><h2>Browse by language</h2><nav className="language-tabs" aria-label="Reference languages">{languageNames.map(name => <a key={name} href={'/reference/' + languageSlug(name) + '/'}><LanguageCardContent language={name} /></a>)}</nav></div></section>
- <footer><span>Dev Helpers</span><span>{examples.length} examples, including {archivedCount} from the original JavaScript Field Guide.</span><a href="https://github.com/jp0624/js-helpers" target="_blank" rel="noreferrer">View repository ↗</a></footer></main></>
+ </main></>
 }
