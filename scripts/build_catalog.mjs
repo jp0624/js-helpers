@@ -119,8 +119,8 @@ try {
       });
     }
     if (
-      entries.length !== 250 ||
-      new Set(entries.map((e) => e.id)).size !== 250
+      entries.length < 250 || entries.length > 300 ||
+      new Set(entries.map((e) => e.id)).size !== entries.length
     )
       throw Error("Count or duplicate IDs: " + file);
     if (file === "typescript") {

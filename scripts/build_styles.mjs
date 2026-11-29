@@ -46,7 +46,8 @@ function styleDocument(title, markup, css) {
   ].join('\n');
 }
 
-const lines = (await readFile(new URL('./examples/styles.txt', import.meta.url), 'utf8')).trim().split('\n');
+const filename = process.argv[2] ?? 'styles.txt';
+const lines = (await readFile(new URL('./examples/'+filename, import.meta.url), 'utf8')).trim().split('\n');
 const examples = [];
 let category;
 for (const line of lines) {
@@ -71,7 +72,7 @@ for (const line of lines) {
   const compiler = await compile(input, options);
   const compiled = compiler.build(utilityCandidates);
   const id = title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replace(/-$/, '');
-  const source = 'scripts/examples/styles.txt';
+  const source = 'scripts/examples/'+filename;
 
   const cssCode = await format('<style>\n' + css + '\n</style>\n' + cssMarkup, { parser: 'html' });
   const tailwindCode = await format(tailwindMarkup, { parser: 'html' });

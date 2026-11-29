@@ -173,3 +173,189 @@ Slot fallback with overview link | <Link href="/dashboard">Return to dashboard o
 Quiet optional slot | null
 Activity archive alternative | <section><h2>Activity feed unavailable</h2><Link href="/archive">Open the archive</Link></section>
 Slot fallback help disclosure | <details><summary>Where is my activity?</summary><p>Open a project from the dashboard to see its updates.</p></details>
+[Library discovery @app/books/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+@setup const books=[{slug:"ink",name:"Print in Ink",year:2020,genre:"Art",loans:14},{slug:"type",name:"Type Design",year:2024,genre:"Design",loans:8},{slug:"paper",name:"Paper Works",year:2024,genre:"Art",loans:22}];
+Authoritative title search | const {q}=await searchParams;const term=typeof q==="string"?q.trim().toLowerCase():""; | <main><Form action="/books"><input aria-label="Book title" name="q" defaultValue={term}/><button>Find books</button></Form><ul>{books.filter(b=>b.name.toLowerCase().includes(term)).map(b=><li key={b.slug}>{b.name}</li>)}</ul></main>
+Publication decade filter | const {decade}=await searchParams;const d=Number(decade??2020); | <main><h1>Books from the {d}s</h1>{books.filter(b=>b.year>=d&&b.year<d+10).map(b=><p key={b.slug}>{b.name}</p>)}</main>
+Genre facet counts | const genres=[...new Set(books.map(b=>b.genre))];const {genre}=await searchParams; | <main><nav>{genres.map(g=><Link key={g} href={{query:{genre:g}}}>{g} ({books.filter(b=>b.genre===g).length}) </Link>)}</nav>{books.filter(b=>!genre||b.genre===genre).map(b=><p key={b.slug}>{b.name}</p>)}</main>
+Popular loans ranking | <ol>{[...books].sort((a,b)=>b.loans-a.loans).map(b=><li key={b.slug}>{b.name} · {b.loans} loans</li>)}</ol>
+Newest publication shelf | const newest=Math.max(...books.map(b=>b.year)); | <main><h1>New in {newest}</h1>{books.filter(b=>b.year===newest).map(b=><p key={b.slug}>{b.name}</p>)}</main>
+Book comparison query | const {a,b}=await searchParams;const pair=books.filter(v=>v.slug===a||v.slug===b); | <main><Link href="?a=ink&b=type">Compare ink and type</Link><dl>{pair.map(v=><div key={v.slug}><dt>{v.name}</dt><dd>{v.year} · {v.genre}</dd></div>)}</dl></main>
+Borrowing share table | const total=books.reduce((s,b)=>s+b.loans,0); | <table><caption>Share of borrowing</caption><tbody>{books.map(b=><tr key={b.slug}><th>{b.name}</th><td>{Math.round(100*b.loans/total)}%</td></tr>)}</tbody></table>
+[Train departures @app/trains/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+@setup const trains=[{id:"A1",to:"Union",min:510,track:2,delay:4},{id:"B4",to:"West",min:560,track:1,delay:0},{id:"A2",to:"Union",min:600,track:2,delay:12}];
+Departure after selected time | const {after}=await searchParams;const t=Number(after??540); | <ol>{trains.filter(r=>r.min+r.delay>=t).map(r=><li key={r.id}>{r.id} to {r.to}</li>)}</ol>
+Platform departures page | const {track}=await searchParams; | <main><nav><Link href="?track=1">Track 1</Link> · <Link href="?track=2">Track 2</Link></nav>{trains.filter(t=>!track||t.track===Number(track)).map(t=><p key={t.id}>{t.id} · {t.to}</p>)}</main>
+Delayed departures board | <table><caption>Delays</caption><tbody>{trains.filter(t=>t.delay>0).sort((a,b)=>b.delay-a.delay).map(t=><tr key={t.id}><th>{t.id}</th><td>+{t.delay} min</td></tr>)}</tbody></table>
+Destination frequency summary | <dl>{[...new Set(trains.map(t=>t.to))].map(to=><div key={to}><dt>{to}</dt><dd>{trains.filter(t=>t.to===to).length} departures</dd></div>)}</dl>
+Transfer margin check | const {first="A1",second="B4"}=await searchParams;const a=trains.find(t=>t.id===first),b=trains.find(t=>t.id===second); | <p>{a&&b?"Departure gap: "+(b.min+b.delay-a.min-a.delay)+" minutes":"Unknown service"}</p>
+Timetable clock display | const clock=(n:number)=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0"); | <ul>{trains.map(t=><li key={t.id}>{t.to}: <del hidden={!t.delay}>{clock(t.min)}</del> {clock(t.min+t.delay)}</li>)}</ul>
+Service lookup form | const {service}=await searchParams;const train=trains.find(t=>t.id===service); | <main><Form action="/trains"><label>Service<input name="service"/></label><button>Look up</button></Form><p>{train?"Track "+train.track:service?"No matching service":"Enter a train number."}</p></main>
+[Rental quotes @app/rental/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+@setup const equipment=[{id:"press",day:40,deposit:100,qty:2},{id:"lamp",day:12,deposit:25,qty:8},{id:"stand",day:8,deposit:10,qty:5}];
+Multi-day equipment quote | const {item,days}=await searchParams;const e=equipment.find(x=>x.id===item)??equipment[0];const d=Math.max(1,Math.trunc(Number(days)||1)); | <p>{e.id} for {d} days: {d*e.day}</p>
+Deposit due breakdown | const {item}=await searchParams;const e=equipment.find(x=>x.id===item)??equipment[0]; | <dl><dt>Rental</dt><dd>{e.day}</dd><dt>Refundable deposit</dt><dd>{e.deposit}</dd><dt>Due at pickup</dt><dd>{e.day+e.deposit}</dd></dl>
+Affordable gear filter | const {budget}=await searchParams;const max=Number(budget??20); | <ul>{equipment.filter(e=>e.day<=max).map(e=><li key={e.id}>{e.id}: {e.day}/day</li>)}</ul>
+Kit bundle quote | const {items}=await searchParams;const names=typeof items==="string"?items.split(","):[];const kit=equipment.filter(e=>names.includes(e.id)); | <main><Link href="?items=lamp,stand">Lighting kit</Link><p>Total daily rate: {kit.reduce((s,e)=>s+e.day,0)}</p></main>
+Minimum stock request | const {units}=await searchParams; | <main><Form action="/rental"><input aria-label="Units required" name="units" type="number" min="1"/><button>Check</button></Form>{equipment.filter(e=>e.qty>=Math.max(1,Number(units)||1)).map(e=><p key={e.id}>{e.id}: {e.qty} available</p>)}</main>
+Weekly rental comparison | <table><caption>Five-day weekly rate versus seven single days</caption><tbody>{equipment.map(e=><tr key={e.id}><th>{e.id}</th><td>{e.day*5}</td><td>{e.day*7}</td></tr>)}</tbody></table>
+Rental return date | const {start,days}=await searchParams;const day=typeof start==="string"?Date.parse(start):NaN;const span=Math.min(365,Math.max(1,Number(days)||1)); | <p>{Number.isFinite(day)?"Return by "+new Date(day+span*86400000).toISOString().slice(0,10):"Choose a valid start date."} · {equipment.length} equipment types</p>
+[Issue triage @app/issues/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+@setup const issues=[{id:12,title:"Header spacing",owner:"Kim",severity:1,open:true},{id:14,title:"Invoice rounding",owner:"Sam",severity:3,open:true},{id:21,title:"Alt text",owner:"Kim",severity:2,open:false}];
+Severity queue | const {min}=await searchParams; | <ol>{issues.filter(i=>i.open&&i.severity>=Number(min??1)).sort((a,b)=>b.severity-a.severity).map(i=><li key={i.id}>{i.title}</li>)}</ol>
+Assigned issue summary | const {owner}=await searchParams; | <main><Form action="/issues"><label>Owner<select name="owner">{[...new Set(issues.map(i=>i.owner))].map(o=><option key={o}>{o}</option>)}</select></label><button>Apply</button></Form><p>{issues.filter(i=>i.owner===owner&&i.open).length} open for {owner??"selected owner"}</p></main>
+Issue number resolver | const {id}=await searchParams;const issue=issues.find(i=>i.id===Number(id)); | <section><h1>{issue?.title??"Issue lookup"}</h1><p>{issue?"Assigned to "+issue.owner:"Enter an issue number."}</p></section>
+Triage status totals | <dl><dt>Open</dt><dd>{issues.filter(i=>i.open).length}</dd><dt>Closed</dt><dd>{issues.filter(i=>!i.open).length}</dd></dl>
+Triage workload by owner | <ul>{[...new Set(issues.map(i=>i.owner))].map(o=><li key={o}>{o}: {issues.filter(i=>i.owner===o&&i.open).reduce((s,i)=>s+i.severity,0)} severity points</li>)}</ul>
+Closed issue archive | <main><h1>Resolved issues</h1>{issues.filter(i=>!i.open).map(i=><details key={i.id}><summary>{i.title}</summary>Closed by {i.owner}</details>)}</main>
+Issue text highlight | const {q}=await searchParams;const needle=typeof q==="string"?q.toLowerCase():""; | <ul>{issues.map(i=>{const at=i.title.toLowerCase().indexOf(needle);return <li key={i.id}>{at>=0&&needle?<>{i.title.slice(0,at)}<mark>{i.title.slice(at,at+needle.length)}</mark>{i.title.slice(at+needle.length)}</>:i.title}</li>})}</ul>
+[Exhibition rooms @app/exhibit/[room]/page.tsx]
+{params}:{params:Promise<{room:string}>}
+@setup const rooms=[{slug:"north",artist:"Liu",works:8,neighbours:["east"]},{slug:"east",artist:"Roy",works:5,neighbours:["north","west"]},{slug:"west",artist:"Diaz",works:9,neighbours:["east"]}];const {room}=await params;const selected=rooms.find(r=>r.slug===room);if(!selected)notFound();
+Adjacent gallery doors | <nav>{selected.neighbours.map(n=><Link key={n} href={"/exhibit/"+n}>Enter {n} room </Link>)}</nav>
+Artist room placard | <header><small>Gallery {selected.slug}</small><h1>{selected.artist}</h1><p>{selected.works} works on view</p></header>
+Exhibition visit estimate | <output>Allow {selected.works*2}–{selected.works*4} minutes in this room.</output>
+Exhibit tour completion | const i=rooms.indexOf(selected); | <label>Tour stop {i+1} of {rooms.length}<progress value={i+1} max={rooms.length}/></label>
+Room collection share | const total=rooms.reduce((s,r)=>s+r.works,0); | <p>{Math.round(selected.works/total*100)}% of the exhibition is in {room}.</p>
+Exhibit audio guide links | <ol>{Array.from({length:selected.works},(_,i)=><li key={i}><Link href={"/audio/"+selected.slug+"/"+(i+1)}>Audio stop {i+1}</Link></li>)}</ol>
+Printable room checklist | <fieldset><legend>{selected.artist} checklist</legend>{Array.from({length:selected.works},(_,i)=><label key={i}><input type="checkbox"/> Work {i+1} </label>)}</fieldset>
+[Recipe routes @app/kitchen/[dish]/page.tsx]
+{params}:{params:Promise<{dish:string}>}
+@setup const menu=[{slug:"soup",mins:[10,25],ingredients:["lentils","stock"],serves:4},{slug:"toast",mins:[3,4],ingredients:["bread","oil"],serves:2}];const {dish}=await params;const recipe=menu.find(r=>r.slug===dish);if(!recipe)notFound();
+Recipe stage clock | <dl><dt>Prep</dt><dd>{recipe.mins[0]} min</dd><dt>Cook</dt><dd>{recipe.mins[1]} min</dd></dl>
+Shopping list handoff | <Link href={{pathname:"/shopping",query:{item:recipe.ingredients}}}>Shop ingredients for {dish}</Link>
+Recipe card microdata | <article itemScope itemType="https://schema.org/Recipe"><h1 itemProp="name">{dish}</h1>{recipe.ingredients.map(i=><p key={i} itemProp="recipeIngredient">{i}</p>)}</article>
+Dinner planning deadline | const total=recipe.mins.reduce((a,b)=>a+b,0);const start=18*60-total; | <p>For a 6 pm dinner start at {Math.floor(start/60)}:{String(start%60).padStart(2,"0")}.</p>
+Recipe batch count | <table><caption>Batches for a group</caption><tbody>{[4,8,12].map(n=><tr key={n}><th>{n} guests</th><td>{Math.ceil(n/recipe.serves)} batches</td></tr>)}</tbody></table>
+Alternative dish route | <nav aria-label="Other dishes">{menu.filter(r=>r!==recipe).map(r=><Link href={"/kitchen/"+r.slug} key={r.slug}>Try {r.slug}</Link>)}</nav>
+Printable pantry checks | <section><h1>{dish} pantry check</h1>{recipe.ingredients.map(i=><label key={i}><input type="checkbox"/> Have {i}</label>)}</section>
+[Regional guides @app/regions/[code]/page.tsx]
+{params}:{params:Promise<{code:string}>}
+@setup const places=[{code:"ca",lang:"en-CA",currency:"CAD",zones:["America/Toronto","America/Vancouver"]},{code:"jp",lang:"ja-JP",currency:"JPY",zones:["Asia/Tokyo"]}];const {code}=await params;const place=places.find(p=>p.code===code);if(!place)notFound();
+Regional currency specimen | <data value="1234.5">{new Intl.NumberFormat(place.lang,{style:"currency",currency:place.currency}).format(1234.5)}</data>
+Region language names | <p>Local language: {new Intl.DisplayNames([place.lang],{type:"language"}).of(place.lang)}</p>
+Time zone conversion board | <dl>{place.zones.map(zone=><div key={zone}><dt>{zone}</dt><dd>{new Intl.DateTimeFormat(place.lang,{timeZone:zone,timeStyle:"short"}).format(new Date("2028-06-01T15:00Z"))}</dd></div>)}</dl>
+Regional weekday names | <ol>{Array.from({length:7},(_,i)=><li key={i}>{new Intl.DateTimeFormat(place.lang,{weekday:"long",timeZone:"UTC"}).format(Date.UTC(2028,0,3+i))}</li>)}</ol>
+Native region name heading | <h1 lang={place.lang}>{new Intl.DisplayNames([place.lang],{type:"region"}).of(code.toUpperCase())}</h1>
+Number grouping comparison | <dl>{[1000,10000,1000000].map(n=><div key={n}><dt>{n}</dt><dd>{new Intl.NumberFormat(place.lang).format(n)}</dd></div>)}</dl>
+Localized relative day labels | <ul>{[-1,0,1].map(n=><li key={n}>{new Intl.RelativeTimeFormat(place.lang,{numeric:"auto"}).format(n,"day")}</li>)}</ul>
+[Store pickup @app/stores/[branch]/page.tsx]
+{params}:{params:Promise<{branch:string}>}
+@setup const branches=[{key:"market",opens:9,closes:18,sat:true,stock:12},{key:"pier",opens:11,closes:19,sat:false,stock:4}];const {branch}=await params;const store=branches.find(b=>b.key===branch);if(!store)notFound();
+Pickup time slot links | <nav>{Array.from({length:store.closes-store.opens},(_,i)=>store.opens+i).map(hour=><Link key={hour} href={{pathname:"/reserve",query:{branch,hour}}}>{hour}:00 </Link>)}</nav>
+Branch opening duration | <p>{branch} offers {store.closes-store.opens} pickup hours each weekday.</p>
+Weekend availability guidance | <aside>{store.sat?"Saturday pickup is available.":"Weekday pickup only."}</aside>
+Branch stock alternatives | <section><h1>{store.stock} available locally</h1>{branches.filter(b=>b.stock>store.stock).map(b=><Link key={b.key} href={"/stores/"+b.key}>More stock at {b.key}</Link>)}</section>
+Latest pickup cutoff | <time>{store.closes-1}:30 last same-day pickup</time>
+Store reservation quantity form | <Form action="/reserve"><input type="hidden" name="branch" value={branch}/><label>Units<input name="units" type="number" min={1} max={store.stock} required/></label><button>Check reservation</button></Form>
+Weekly pickup capacity | <output>{(store.closes-store.opens)*(store.sat?6:5)} one-hour slots per week</output>
+[Shareable chart controls]
+{}
+Chart scale query switch | const q=useSearchParams();const path=usePathname();const p=new URLSearchParams(q);const log=p.get("scale")==="log";p.set("scale",log?"linear":"log"); | <Link href={path+"?"+p} scroll={false}>Switch to {log?"linear":"logarithmic"} scale</Link>
+Visible series selector | const q=useSearchParams();const path=usePathname(); | <nav>{["revenue","cost","orders"].map(s=>{const p=new URLSearchParams(q);const on=p.getAll("series").includes(s);if(on)p.delete("series",s);else p.append("series",s);return <Link key={s} href={path+"?"+p}>{on?"Hide ":"Show "}{s} </Link>})}</nav>
+Rolling window selector | const q=useSearchParams();const router=useRouter();const path=usePathname(); | <label>Average window<select value={q.get("window")??"7"} onChange={e=>{const p=new URLSearchParams(q);p.set("window",e.target.value);router.replace(path+"?"+p,{scroll:false})}}>{[7,14,30].map(n=><option key={n} value={n}>{n} days</option>)}</select></label>
+Chart range breadcrumb | const q=useSearchParams(); | <nav aria-label="Reporting period"><Link href="/reports">Reports</Link> / {q.get("year")??"All years"} / {q.get("quarter")??"All quarters"}</nav>
+Accessible chart table link | const p=new URLSearchParams(useSearchParams());p.set("format","table"); | <Link href={usePathname()+"?"+p}>Read data as a table</Link>
+Chart zoom reset | const p=new URLSearchParams(useSearchParams());const path=usePathname();const zoom=p.has("x0")||p.has("x1");p.delete("x0");p.delete("x1"); | zoom?<Link href={path+"?"+p} scroll={false}>Show full horizontal range</Link>:<span>Full range</span>
+Print chart settings link | const q=useSearchParams(); | <Link href={{pathname:"/reports/print",query:{series:q.getAll("series"),scale:q.get("scale")??"linear"}}}>Print current chart</Link>
+[Conference registration @app/register/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+Ticket tier quote | const {tier}=await searchParams;const price=tier==="student"?25:tier==="team"?180:60; | <main><Form action="/register"><select aria-label="Ticket tier" name="tier"><option>standard</option><option>student</option><option>team</option></select><button>Quote</button></Form><output>{price} CAD</output></main>
+Session clash detector | const q=await searchParams;const list=[q.a,q.b];const time:Record<string,number>={design:10,print:10,ink:14};const [a,b]=list.map(x=>typeof x==="string"?time[x]:undefined); | <p>{a===undefined||b===undefined?"Choose two sessions":a===b?"These sessions overlap":"Both sessions fit"}</p>
+Party size allocation | const {size}=await searchParams;const n=Math.max(1,Math.min(80,Math.trunc(Number(size)||1))); | <p>Reserve {Math.ceil(n/8)} tables of eight for {n} attendees.</p>
+Badge name proof | const {name}=await searchParams; | <main><Form action="/register"><label>Badge name<input name="name" maxLength={45}/></label><button>Proof badge</button></Form><strong>{typeof name==="string"?name:"Your name"}</strong></main>
+Workshop remaining seats | const {count}=await searchParams;const requested=Math.max(1,Number(count)||1); | <p>{requested<=6?6-requested+" seats remain after this request":"Join the waiting list"}</p>
+Dietary requests recap | const {meal}=await searchParams;const meals=Array.isArray(meal)?meal:meal?[meal]:[]; | <main><h1>Meal requests</h1><ul>{[...new Set(meals)].map(m=><li key={m}>{m}</li>)}</ul><Link href="/register">Edit registration</Link></main>
+Attendance mode instructions | const {mode}=await searchParams; | <main><h1>{mode==="remote"?"Joining online":"Venue arrival"}</h1>{mode==="remote"?<Link href="/stream">Open stream lobby</Link>:<Link href="/venue">See directions</Link>}</main>
+[Course records @app/courses/[course]/page.tsx]
+{params}:{params:Promise<{course:string}>}
+@setup const courses=[{id:"drawing",lessons:["Line","Shade","Depth"],minutes:[12,20,18],level:"Intro"},{id:"binding",lessons:["Fold","Stitch"],minutes:[15,30],level:"Intermediate"}];const {course}=await params;const c=courses.find(r=>r.id===course);if(!c)notFound();
+Lesson outline with durations | <ol>{c.lessons.map((l,i)=><li key={l}>{l} · {c.minutes[i]} min</li>)}</ol>
+Course time commitment | <output>{c.minutes.reduce((a,b)=>a+b,0)} minutes across {c.lessons.length} lessons</output>
+Longest lesson spotlight | const i=c.minutes.indexOf(Math.max(...c.minutes)); | <aside>Allow extra time for {c.lessons[i]} ({c.minutes[i]} min).</aside>
+Start lesson deep link | <Link href={"/courses/"+course+"/lessons/1"}>Start {c.lessons[0]}</Link>
+Course session planner | const total=c.minutes.reduce((a,b)=>a+b,0); | <table><caption>Study plan</caption><tbody>{[10,20,30].map(n=><tr key={n}><th>{n} minutes daily</th><td>{Math.ceil(total/n)} days</td></tr>)}</tbody></table>
+Course level navigation | <Link href={{pathname:"/courses",query:{level:c.level}}}>Browse more {c.level.toLowerCase()} courses</Link>
+Syllabus print disclosure | <details><summary>Print-ready syllabus for {course}</summary><pre>{c.lessons.map((l,i)=>(i+1)+". "+l).join("\n")}</pre></details>
+[Billing reports @app/billing/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+@setup const invoices=[{id:"A",cents:3200,paid:true,due:"2028-01-10"},{id:"B",cents:7900,paid:false,due:"2028-02-15"},{id:"C",cents:4600,paid:false,due:"2028-03-20"}];
+Receivables balance | <output>Outstanding: {(invoices.filter(i=>!i.paid).reduce((s,i)=>s+i.cents,0)/100).toFixed(2)}</output>
+Aging report cutoff | const {asof}=await searchParams;const d=typeof asof==="string"?asof:"2028-03-01"; | <ul>{invoices.filter(i=>!i.paid&&i.due<d).map(i=><li key={i.id}>{i.id}: {Math.floor((Date.parse(d)-Date.parse(i.due))/86400000)} days overdue</li>)}</ul>
+Collected revenue share | const total=invoices.reduce((s,i)=>s+i.cents,0);const paid=invoices.filter(i=>i.paid).reduce((s,i)=>s+i.cents,0); | <label>Collected <progress max={total} value={paid}/> {Math.round(paid/total*100)}%</label>
+Invoice range bands | const {low,high}=await searchParams; | <ol>{invoices.filter(i=>i.cents>=Number(low??0)*100&&i.cents<=Number(high??1000)*100).map(i=><li key={i.id}>Invoice {i.id} · {(i.cents/100).toFixed(2)}</li>)}</ol>
+Next collection date | const next=invoices.filter(i=>!i.paid).sort((a,b)=>a.due.localeCompare(b.due))[0]; | next?<time dateTime={next.due}>{next.id} due {next.due}</time>:<p>All paid</p>
+Invoice month links | const months=[...new Set(invoices.map(i=>i.due.slice(0,7)))];const {month}=await searchParams; | <main><nav>{months.map(m=><Link key={m} href={{query:{month:m}}}>{m} </Link>)}</nav>{invoices.filter(i=>i.due.startsWith(String(month??""))).map(i=><p key={i.id}>{i.id}</p>)}</main>
+Invoice CSV download | const csv=["id,amount,due",...invoices.map(i=>[i.id,(i.cents/100).toFixed(2),i.due].join(","))].join("\n"); | <a download="invoices.csv" href={"data:text/csv,"+encodeURIComponent(csv)}>Export billing report</a>
+[Warehouse pages @app/warehouse/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+@setup const bins=[{id:"A01",sku:"pen",qty:12,limit:20},{id:"B04",sku:"pad",qty:3,limit:15},{id:"A09",sku:"pen",qty:5,limit:10}];
+Warehouse aisle query | const {aisle}=await searchParams; | <ul>{bins.filter(b=>b.id.startsWith(typeof aisle==="string"?aisle:"")).map(b=><li key={b.id}>{b.id} · {b.sku}</li>)}</ul>
+Combined SKU balance | const totals=new Map<string,number>();for(const b of bins)totals.set(b.sku,(totals.get(b.sku)??0)+b.qty); | <dl>{[...totals].map(([sku,n])=><div key={sku}><dt>{sku}</dt><dd>{n}</dd></div>)}</dl>
+Free bin volume | <ol>{bins.map(b=><li key={b.id}>{b.id}: {b.limit-b.qty} units free</li>)}</ol>
+Least full bin recommendation | const [b]=[...bins].sort((a,b)=>a.qty/a.limit-b.qty/b.limit); | <aside>Restock {b.id} first ({Math.round(b.qty/b.limit*100)}% full).</aside>
+Single bin lookup | const {bin}=await searchParams;const b=bins.find(x=>x.id===bin); | <main><Form action="/warehouse"><input name="bin" aria-label="Bin code"/><button>Locate</button></Form><output>{b?b.sku+" × "+b.qty:"Enter a listed bin code."}</output></main>
+Pick route ordering | const {sku}=await searchParams; | <ol>{bins.filter(b=>b.sku===sku).sort((a,b)=>a.id.localeCompare(b.id)).map(b=><li key={b.id}>Visit {b.id}</li>)}</ol>
+Replenishment manifest | const {target}=await searchParams;const pct=Math.min(1,Math.max(0,Number(target??80)/100)); | <table><caption>Restock to {pct*100}%</caption><tbody>{bins.map(b=><tr key={b.id}><th>{b.id}</th><td>{Math.max(0,Math.ceil(b.limit*pct)-b.qty)}</td></tr>)}</tbody></table>
+[Publishing calendar @app/editorial/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+@setup const posts=[{title:"Paper mills",day:"2028-04-01",desk:"News",words:840},{title:"At the kiln",day:"2028-04-03",desk:"Art",words:1500},{title:"City briefs",day:"2028-04-03",desk:"News",words:540}];
+Editorial day sheet | const {day}=await searchParams; | <main><h1>Assignments</h1>{posts.filter(p=>p.day===(day??posts[0].day)).map(p=><p key={p.title}>{p.desk}: {p.title}</p>)}</main>
+Desk word budget | const {desk}=await searchParams;const selected=posts.filter(p=>p.desk===(desk??"News")); | <output>{selected.reduce((n,p)=>n+p.words,0)} commissioned words</output>
+Long read landing page | <ol>{posts.filter(p=>p.words>=1000).map(p=><li key={p.title}>{p.title} · {Math.ceil(p.words/200)} min</li>)}</ol>
+Daily issue density | <dl>{[...new Set(posts.map(p=>p.day))].map(d=><div key={d}><dt>{d}</dt><dd>{posts.filter(p=>p.day===d).length} stories</dd></div>)}</dl>
+Next editorial deadline | const {after}=await searchParams;const next=posts.find(p=>p.day>String(after??"")); | <p>{next?next.day+": "+next.title:"No scheduled stories"}</p>
+Balanced edition checklist | const {day}=await searchParams;const selected=posts.filter(p=>p.day===day); | <ul>{["News","Art"].map(d=><li key={d}>{d}: {selected.some(p=>p.desk===d)?"Covered":"Needs a story"}</li>)}</ul>
+Printable assignment slips | <main>{posts.map(p=><article style={{breakInside:"avoid",borderBottom:"1px dashed"}} key={p.title}><h2>{p.title}</h2><p>{p.desk} · {p.day} · {p.words} words</p></article>)}</main>
+[Route-based field guides @app/species/[id]/page.tsx]
+{params}:{params:Promise<{id:string}>}
+@setup const entries=[{id:"robin",name:"American robin",group:"Thrush",months:[3,4,5,6,7,8,9]},{id:"junco",name:"Dark-eyed junco",group:"Sparrow",months:[1,2,3,10,11,12]}];const {id}=await params;const bird=entries.find(b=>b.id===id);if(!bird)notFound();
+Seasonality month calendar | <ol>{Array.from({length:12},(_,i)=><li key={i}>{i+1}: {bird.months.includes(i+1)?"Typical":"Uncommon"}</li>)}</ol>
+Species field note link | <Link href={{pathname:"/observations/new",query:{species:id}}}>Record a sighting of {bird.name}</Link>
+Family reference breadcrumb | <nav aria-label="Bird family"><Link href="/species">Species</Link> / <Link href={{pathname:"/families",query:{name:bird.group}}}>{bird.group}</Link> / {bird.name}</nav>
+Season overlap comparison | <dl>{entries.filter(b=>b!==bird).map(b=><div key={b.id}><dt>{b.name}</dt><dd>{bird.months.filter(m=>b.months.includes(m)).length} months in common</dd></div>)}</dl>
+Birdwatching pocket card | <article style={{maxWidth:"25ch",border:"1px solid",padding:12}}><h1>{bird.name}</h1><p>{bird.group}</p><small>Likely in {bird.months.length} months of the year</small></article>
+Monthly observation planner | <Form action="/observations"><input type="hidden" value={id} name="species"/><label>Typical month<select name="month">{bird.months.map(m=><option key={m}>{m}</option>)}</select></label><button>View sightings</button></Form>
+Species data export | <a download={id+".json"} href={"data:application/json,"+encodeURIComponent(JSON.stringify(bird,null,2))}>Download field record</a>
+[Shareable reading settings]
+{}
+Reading width query links | const path=usePathname();const q=useSearchParams(); | <nav>{["narrow","wide"].map(w=>{const p=new URLSearchParams(q);p.set("width",w);return <Link key={w} href={path+"?"+p} scroll={false}>{w} </Link>})}</nav>
+Known font query preview | const f=useSearchParams().get("font"); | <p style={{fontFamily:f==="mono"?"monospace":f==="sans"?"sans-serif":"serif"}}>The quick brown fox jumps over the lazy dog.</p>
+Clamped route type size | const raw=Number(useSearchParams().get("size")??18);const size=Math.min(40,Math.max(12,raw||18)); | <article style={{fontSize:size}}>Type specimen at {size} pixels.</article>
+Footnotes URL preference | const q=useSearchParams();const visible=q.get("notes")==="show"; | <article>Printed in 1924.{visible&&<aside>Source: studio archive, volume two.</aside>}</article>
+Contrast preset reader | const preset=useSearchParams().get("paper");const dark=preset==="ink"; | <article style={{padding:20,color:dark?"#faf5ef":"#24221e",background:dark?"#14120f":"#faf5ef"}}>Reading surface preview</article>
+Saved paragraph anchor | const q=useSearchParams();const n=Math.max(1,Math.floor(Number(q.get("paragraph"))||1)); | <Link href={"/essay#paragraph-"+n}>Resume at paragraph {n}</Link>
+Reset only typography controls | const q=new URLSearchParams(useSearchParams());for(const key of ["size","width","font"])q.delete(key);const path=usePathname(); | <Link href={path+(q.size?"?"+q:"")} replace scroll={false}>Restore default typography</Link>
+[Build history @app/builds/[number]/page.tsx]
+{params}:{params:Promise<{number:string}>}
+@setup const builds=[{n:101,sha:"4d8af31",steps:[12,18,9],ok:true},{n:102,sha:"28bc70a",steps:[10,24,6],ok:false}];const {number}=await params;const run=builds.find(b=>String(b.n)===number);if(!run)notFound();
+Build stage duration table | <table><caption>Build {number}</caption><tbody>{run.steps.map((s,i)=><tr key={i}><th>{["Install","Test","Bundle"][i]}</th><td>{s}s</td></tr>)}</tbody></table>
+Slowest build stage | const i=run.steps.indexOf(Math.max(...run.steps)); | <p>Longest stage: {["Install","Test","Bundle"][i]} at {run.steps[i]} seconds</p>
+Build time delta | const prior=builds.find(b=>b.n===run.n-1);const sum=(times:number[])=>times.reduce((a,b)=>a+b,0); | <output>{prior?sum(run.steps)-sum(prior.steps)+"s versus previous":"First recorded build"}</output>
+Commit detail navigation | <Link href={"/commits/"+run.sha}>Inspect revision {run.sha}</Link>
+Failure investigation handoff | run.ok?<p>Build passed</p>:<Link href={{pathname:"/triage",query:{build:run.n,revision:run.sha}}}>Investigate failed build</Link>
+Stage share visualization | const total=run.steps.reduce((a,b)=>a+b,0); | <ol>{run.steps.map((n,i)=><li key={i}>Stage {i+1}: <meter max={total} value={n} aria-label={"Stage "+(i+1)}/> {Math.round(n/total*100)}%</li>)}</ol>
+Build artifact index link | <nav><Link href={"/artifacts/"+run.n+"/logs"}>Logs</Link>{run.ok&&<> · <Link href={"/artifacts/"+run.n+"/bundle"}>Bundle</Link></>}</nav>
+[Public park finder @app/parks/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+@setup const parks=[{name:"Cedar",km:2.4,features:["shade","water"],grade:1},{name:"Ridge",km:6.1,features:["views"],grade:3},{name:"Lake",km:3.5,features:["water","views"],grade:2}];
+Trail length cap | const {km}=await searchParams; | <ul>{parks.filter(p=>p.km<=Number(km??5)).map(p=><li key={p.name}>{p.name}: {p.km} km</li>)}</ul>
+Amenities intersection query | const raw=(await searchParams).need;const needs=Array.isArray(raw)?raw:raw?[raw]:[]; | <p>{parks.filter(p=>needs.every(n=>p.features.includes(n))).map(p=>p.name).join(", ")||"No park matches every requested amenity."}</p>
+Trail walking time | const {speed}=await searchParams;const pace=Math.max(1,Number(speed)||4); | <dl>{parks.map(p=><div key={p.name}><dt>{p.name}</dt><dd>{Math.ceil(p.km/pace*60)} minutes</dd></div>)}</dl>
+Easiest park recommendation | const p=[...parks].sort((a,b)=>a.grade-b.grade||a.km-b.km)[0]; | <section><h1>Gentle trail</h1><p>{p.name} · grade {p.grade} · {p.km} km</p></section>
+Trail circuit distance | const {stops}=await searchParams;const names=String(stops??"").split(","); | <output>{parks.filter(p=>names.includes(p.name)).reduce((s,p)=>s+p.km,0).toFixed(1)} km of selected trails</output>
+Park amenity directory | <dl>{[...new Set(parks.flatMap(p=>p.features))].map(f=><div key={f}><dt>{f}</dt><dd>{parks.filter(p=>p.features.includes(f)).map(p=>p.name).join(", ")}</dd></div>)}</dl>
+Trail grade legend | <ol>{[1,2,3].map(g=><li key={g}>{["Gentle","Moderate","Steep"][g-1]}: {parks.filter(p=>p.grade===g).length} trails</li>)}</ol>
+[Print order routes @app/print/page.tsx]
+{searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}
+Paper size quote selector | const {size}=await searchParams;const dims=size==="A3"?"297 × 420":"210 × 297"; | <main><Link href="?size=A3">A3</Link> · <Link href="?size=A4">A4</Link><p>{dims} mm</p></main>
+Print signature calculator page | const {pages}=await searchParams;const n=Math.max(1,Math.floor(Number(pages)||12)); | <p>{Math.ceil(n/4)} folded sheets · {Math.ceil(n/4)*4-n} blank pages</p>
+Proof approval return link | const {order}=await searchParams; | typeof order==="string"&&/^\d+$/.test(order)?<Link href={"/orders/"+order+"/proof"}>Review order {order} proof</Link>:<p>Choose a numeric order ID.</p>
+Shipping weight projection | const {gsm,sheets}=await searchParams;const grams=.210*.297*Math.max(0,Number(gsm)||80)*Math.max(1,Number(sheets)||100); | <output>{grams.toFixed(0)} g of A4 paper before packaging</output>
+Ink coverage query display | const q=await searchParams;const channels=["c","m","y","k"].map(k=>Math.min(100,Math.max(0,Number(q[k])||0))); | <dl><dt>CMYK</dt><dd>{channels.join(" / ")}</dd><dt>Total ink coverage</dt><dd>{channels.reduce((a,b)=>a+b,0)}%</dd></dl>
+Bindery dispatch estimate | const {copies}=await searchParams;const n=Math.max(1,Number(copies)||100); | <p>{Math.ceil(n/80)} production days at 80 copies per day</p>
+Cut list download route | const q=await searchParams;const w=Math.max(1,Number(q.w)||210),h=Math.max(1,Number(q.h)||297); | <a download="cut-list.csv" href={"data:text/csv,"+encodeURIComponent("width_mm,height_mm\n"+w+","+h)}>Save {w} × {h} mm cut list</a>

@@ -1,0 +1,7 @@
+original-2 :: Shadow a block-local binding :: const colour = "ink"; { const colour = "clay"; console.log(colour); } console.log(colour);
+original-3 :: Capture a parameter in a returned function :: function labeler(prefix) { return value => prefix + ": " + value; } const ticket = labeler("Order"); console.log(ticket(24));
+original-4 :: Isolate state in two counter closures :: function counter() { let value = 0; return () => ++value; } const a = counter(), b = counter(); console.log(a(), a(), b());
+original-5 :: Preserve each iteration binding :: const callbacks = []; for (let index = 0; index < 3; index++) { callbacks.push(() => index); } console.log(callbacks.map(read => read()));
+original-6 :: Limit a catch parameter to its handler :: const label = "ready"; try { throw new Error("delayed"); } catch (label) { console.log(label.message); } console.log(label);
+original-7 :: Read a hoisted local declaration :: function inspect() { console.log(stage); var stage = "packed"; return stage; } console.log(inspect());
+original-8 :: Bind a default parameter from an earlier argument :: function span(start, end = start + 5) { return [start, end]; } console.log(span(8), span(8, 10));

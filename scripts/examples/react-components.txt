@@ -173,3 +173,159 @@ Role badge with explanation | <abbr title={name+" has the "+role+" role"}>{role}
 Contact email shortcut | const subject=encodeURIComponent("For "+name+" · "+role); | <a href={"mailto:?subject="+subject}>Draft a message for {name}</a>
 Editable display name | const [value,set]=useState(name); | <section><h2>{value||"Unnamed profile"}</h2><label>Display name<input value={value} onChange={e=>set(e.target.value)}/></label><small>{role}</small></section>
 Expandable author biography | <details><summary>About {name}</summary><dl><dt>Contributor</dt><dd>{name}</dd><dt>Role</dt><dd>{role}</dd></dl></details>
+[Colour workbench]
+{hex="#bc805a"}:{hex?:string}={}
+Hex triplet inspector | const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)); | <dl>{["Red","Green","Blue"].map((c,i)=><div key={c}><dt>{c}</dt><dd>{rgb[i]}</dd></div>)}</dl>
+Complementary paint swatch | const complement="#"+(0xffffff^parseInt(hex.slice(1),16)).toString(16).padStart(6,"0"); | <figure style={{border:"2rem solid "+complement}}><figcaption>Complement {complement}</figcaption></figure>
+Alpha channel mixer | const [a,set]=useState(65); | <label>Opacity {a}%<input type="range" value={a} onChange={e=>set(+e.target.value)}/><span style={{display:"block",padding:16,background:hex+Math.round(a*2.55).toString(16).padStart(2,"0")}}>Sample</span></label>
+Ink contrast ratio | const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);const lum=.2126*c[0]+.7152*c[1]+.0722*c[2]; | <output>White on {hex}: {(1.05/(lum+.05)).toFixed(2)} to 1</output>
+CSS tint scale | <ol>{[0,25,50,75,100].map(p=><li key={p} style={{borderInlineStart:"3rem solid color-mix(in srgb,"+hex+" "+p+"%,white)"}}>{p}% pigment</li>)}</ol>
+Gradient angle dial | const [deg,set]=useState(45); | <label>Angle {deg}°<input type="range" max={360} value={deg} onChange={e=>set(+e.target.value)}/><span style={{display:"block",height:80,background:"linear-gradient("+deg+"deg,"+hex+",white)"}}/></label>
+Split palette comparison | const [other,set]=useState("#19423a"); | <label>Compare colour<input type="color" value={other} onChange={e=>set(e.target.value)}/><span style={{display:"block",height:64,background:"linear-gradient(90deg,"+hex+" 50%,"+other+" 50%)"}}/></label>
+Greyscale proof switch | const [proof,set]=useState(false); | <button aria-pressed={proof} style={{border:"1rem solid "+hex,filter:proof?"grayscale(1)":"none"}} onClick={()=>set(!proof)}>Monochrome proof</button>
+Hex validation field | const [v,set]=useState(hex);const valid=/^#[0-9a-f]{6}$/i.test(v); | <label>Six-digit colour<input value={v} aria-invalid={!valid} onChange={e=>set(e.target.value)}/><output>{valid?"Valid colour":"Use #RRGGBB"}</output></label>
+Palette token exporter | <a download="palette.css" href={"data:text/css,"+encodeURIComponent(":root { --accent: "+hex+"; }")}>Download colour token</a>
+[Inventory planning]
+{counts=[12,0,5,18],target=10}:{counts?:number[];target?:number}={}
+Reorder shortfall total | <output>{counts.reduce((n,v)=>n+Math.max(0,target-v),0)} units to reorder</output>
+Empty bin locator | <ul>{counts.flatMap((n,i)=>n===0?[<li key={i}>Bin {i+1} is empty</li>]:[])}</ul>
+Stock coverage gauge | <label>Stocked bins <progress max={counts.length||1} value={counts.filter(Boolean).length}/></label>
+Balanced bin allocation | const total=counts.reduce((a,b)=>a+b,0); | <ol>{counts.map((_,i)=><li key={i}>{Math.floor(total/counts.length)+(i<total%counts.length?1:0)} units</li>)}</ol>
+Pick-list quantity breakdown | const [need,set]=useState(target);let remaining=Math.max(0,need);const picks=counts.map(n=>{const take=Math.min(remaining,n);remaining-=take;return take}); | <label>Requested<input min={0} type="number" value={need} onChange={e=>set(+e.target.value)}/><output>{picks.join(" + ")} picked; {remaining} outstanding</output></label>
+Largest bin share | const total=counts.reduce((a,b)=>a+b,0); | <p>Largest bin holds {total?(Math.max(...counts)*100/total).toFixed(1):0}% of stock</p>
+Cycle count variance | const [actual,set]=useState(target); | <label>Actual units<input type="number" value={actual} onChange={e=>set(+e.target.value)}/><output>Variance {actual-target}</output></label>
+Bin status matrix | <table><tbody>{counts.map((n,i)=><tr key={i}><th>Bin {i+1}</th><td>{n}</td><td>{!n?"Empty":n<target?"Low":"Ready"}</td></tr>)}</tbody></table>
+Stock movement sparkline | const max=Math.max(1,...counts); | <svg viewBox="0 0 100 30" role="img" aria-label={"Stock trend: "+counts.join(", ")}><polyline fill="none" stroke="currentColor" points={counts.map((v,i)=>(i*100/Math.max(1,counts.length-1))+","+(29-v/max*28)).join(" ")}/></svg>
+Pallet capacity calculator | const total=counts.reduce((a,b)=>a+b,0); | <output>{Math.ceil(total/Math.max(target,1))} pallets needed at {Math.max(target,1)} units each</output>
+[Typography tools]
+{text="Copper studio"}:{text?:string}={}
+Letter spacing specimen | const [v,set]=useState(0); | <label>Tracking<input type="range" min={-2} max={8} value={v} onChange={e=>set(+e.target.value)}/><span style={{letterSpacing:v}}>{text}</span></label>
+Line-height sampler | <div>{[1.1,1.5,2].map(v=><p key={v} style={{lineHeight:v,border:"1px solid"}}>{text}<br/>{v} line height</p>)}</div>
+Variable weight preview | const [w,set]=useState(400); | <label>Weight {w}<input type="range" min={100} max={900} step={100} value={w} onChange={e=>set(+e.target.value)}/><b style={{fontWeight:w}}>{text}</b></label>
+Direction comparison | <section>{(["ltr","rtl"] as const).map(dir=><p dir={dir} key={dir}>{dir} · {text}</p>)}</section>
+Grapheme cluster counter | const segments=[...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(text)]; | <output>{segments.length} visible characters</output>
+Unicode scalar inspector | <dl>{[...new Set(text)].map(c=><div key={c}><dt>{c===" "?"Space":c}</dt><dd>{"U+"+c.codePointAt(0)?.toString(16).toUpperCase().padStart(4,"0")}</dd></div>)}</dl>
+Inline abbreviation builder | const letters=text.split(/\s+/).map(w=>w[0]).join("").toUpperCase(); | <p><abbr title={text}>{letters}</abbr> ({text})</p>
+Balanced headline preview | <h2 style={{textWrap:"balance",maxWidth:"15ch",fontSize:"clamp(2rem,6vw,4rem)"}}>{text}</h2>
+Vertical typesetting sample | <p style={{writingMode:"vertical-rl",textOrientation:"mixed",height:"12rem"}}>{text}</p>
+Glyph distribution strip | const unique=[...new Set(text.toLowerCase().replace(/\s/g,""))]; | <ul>{unique.map(c=><li key={c}>{c}: {[...text.toLowerCase()].filter(v=>v===c).length}</li>)}</ul>
+[Audio production]
+{bpm=120,beats=4}:{bpm?:number;beats?:number}={}
+Beat interval readout | <output>{Math.round(60000/Math.max(1,bpm))} ms per beat</output>
+Bar length estimator | <p>One bar: {(60/Math.max(1,bpm)*beats).toFixed(2)} seconds</p>
+Delay subdivision table | <dl>{[1,2,4,8].map(d=><div key={d}><dt>1/{d} note</dt><dd>{Math.round(240000/(Math.max(1,bpm)*d))} ms</dd></div>)}</dl>
+Tap tempo detector | const [taps,set]=useState<number[]>([]);const interval=taps.length>1?(taps.at(-1)!-taps[0])/(taps.length-1):0; | <button onClick={()=>set(old=>[...old.slice(-5),performance.now()])}>Tap beat · {interval?Math.round(60000/interval):"—"} BPM</button>
+Pattern step toggles | const [on,set]=useState<number[]>([0]); | <fieldset><legend>Beat pattern</legend>{Array.from({length:beats},(_,i)=><button key={i} aria-pressed={on.includes(i)} onClick={()=>set(on.includes(i)?on.filter(x=>x!==i):[...on,i])}>{i+1}</button>)}</fieldset>
+Transport beat display | const [i,set]=useState(0); | <button onClick={()=>set(n=>(n+1)%Math.max(1,beats))}>Advance beat · {i+1}</button>
+Tempo multiplier selector | const [speed,set]=useState(1); | <label>Playback speed<select value={speed} onChange={e=>set(+e.target.value)}>{[.5,.75,1,1.25,2].map(x=><option key={x}>{x}</option>)}</select><output>{bpm*speed} BPM</output></label>
+Pitch class wheel | const [n,set]=useState(0);const notes=["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"]; | <label>Semitones above C<input type="range" min={0} max={11} value={n} onChange={e=>set(+e.target.value)}/><output>{notes[n]}</output></label>
+Stereo balance slider | const [pan,set]=useState(0); | <label>Pan<input type="range" min={-100} max={100} value={pan} onChange={e=>set(+e.target.value)}/><output>{pan===0?"Centre":Math.abs(pan)+"% "+(pan<0?"left":"right")}</output></label>
+Sample memory estimator | const [seconds,set]=useState(30); | <label>Duration in seconds<input type="number" min={0} value={seconds} onChange={e=>set(Math.max(0,+e.target.value))}/><output>{(seconds*48000*2*3/1048576).toFixed(1)} MiB at 48 kHz, 24-bit stereo</output></label>
+[Calendar arithmetic]
+{day="2028-02-29"}:{day?:string}={}
+Ordinal day of year | const date=new Date(day+"T00:00Z"); | <output>Day {1+Math.floor((date.valueOf()-Date.UTC(date.getUTCFullYear(),0,1))/86400000)}</output>
+Month length label | const d=new Date(day+"T00:00Z"); | <output>{new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()} days in this month</output>
+Quarter identifier | const d=new Date(day+"T00:00Z"); | <time dateTime={day}>Q{1+Math.floor(d.getUTCMonth()/3)} {d.getUTCFullYear()}</time>
+Days between dates | const [end,set]=useState(day); | <label>End date<input type="date" value={end} onChange={e=>set(e.target.value)}/><output>{end?(Date.parse(end)-Date.parse(day))/86400000:"—"} days</output></label>
+Business day walker | const d=new Date(day+"T00:00Z");do{d.setUTCDate(d.getUTCDate()+1)}while([0,6].includes(d.getUTCDay())); | <p>Next weekday: {d.toISOString().slice(0,10)}</p>
+Month grid offset | const d=new Date(day+"T00:00Z");d.setUTCDate(1);const start=(d.getUTCDay()+6)%7;const count=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate(); | <ol aria-label="Month, starting Monday" style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",listStyle:"none"}}>{Array.from({length:count},(_,i)=><li key={i} style={i===0?{gridColumnStart:start+1}:undefined}>{i+1}</li>)}</ol>
+Weekly recurrence dates | <ol>{Array.from({length:4},(_,i)=><li key={i}>{new Date(Date.parse(day)+i*7*86400000).toISOString().slice(0,10)}</li>)}</ol>
+Leap year explainer | const year=Number(day.slice(0,4));const leap=year%400===0||(year%4===0&&year%100!==0); | <p>{year} has {leap?366:365} days.</p>
+Date offset selector | const [n,set]=useState(7); | <label>Days after {day}<input type="range" min={0} max={90} value={n} onChange={e=>set(+e.target.value)}/><output>{new Date(Date.parse(day)+n*86400000).toISOString().slice(0,10)}</output></label>
+Fiscal year boundary | const d=new Date(day+"T00:00Z");const start=d.getUTCFullYear()-(d.getUTCMonth()<3?1:0); | <span>Fiscal year {start}–{start+1} (April start)</span>
+[Geometry]
+{width=12,height=8}:{width?:number;height?:number}={}
+Aspect ratio reducer | const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;const d=gcd(Math.round(width),Math.round(height))||1; | <output>{Math.round(width)/d}:{Math.round(height)/d}</output>
+Rectangle diagonal | <p>Diagonal: {Math.hypot(width,height).toFixed(2)} units</p>
+Scaled floor area | const [scale,set]=useState(50); | <label>Drawing scale 1:<input type="number" min={1} value={scale} onChange={e=>set(Math.max(1,+e.target.value))}/><output>{(width*height*(scale/100)**2).toFixed(2)} m² from a cm drawing</output></label>
+Contain fit dimensions | const factor=Math.min(320/Math.max(width,1),180/Math.max(height,1)); | <output>Fit inside 320 × 180: {Math.round(width*factor)} × {Math.round(height*factor)}</output>
+Normalized pointer coordinates | const [xy,set]=useState([0,0]); | <div onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();set([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height])}} style={{height:120,border:"1px solid"}}>x {xy[0].toFixed(2)} · y {xy[1].toFixed(2)}</div>
+Regular polygon builder | const [n,set]=useState(5);const points=Array.from({length:n},(_,i)=>[50+45*Math.cos(2*Math.PI*i/n),50+45*Math.sin(2*Math.PI*i/n)].join(",")).join(" "); | <label>Sides<input type="range" min={3} max={12} value={n} onChange={e=>set(+e.target.value)}/><svg viewBox="0 0 100 100" width="100" aria-label={n+" sided polygon"} role="img"><polygon points={points}/></svg></label>
+Rotated bounding box | const [a,set]=useState(0);const r=a*Math.PI/180; | <label>Angle<input type="range" max={90} value={a} onChange={e=>set(+e.target.value)}/><output>{(width*Math.cos(r)+height*Math.sin(r)).toFixed(1)} × {(width*Math.sin(r)+height*Math.cos(r)).toFixed(1)}</output></label>
+Tile cut estimator | const [size,set]=useState(4); | <label>Tile side<input type="number" min={1} value={size} onChange={e=>set(Math.max(1,+e.target.value))}/><output>{Math.ceil(width/size)*Math.ceil(height/size)} tiles before cuts</output></label>
+Perimeter with gate | const [gate,set]=useState(1); | <label>Gate width<input type="range" max={width} value={gate} onChange={e=>set(+e.target.value)}/><output>{2*(width+height)-gate} units of fencing</output></label>
+Isometric point projection | <dl><dt>Screen X</dt><dd>{(width-height)*.5}</dd><dt>Screen Y</dt><dd>{(width+height)*.25}</dd></dl>
+[Recipe scaling]
+{grams=[120,80,50],servings=2}:{grams?:number[];servings?:number}={}
+Serving multiplier | const [people,set]=useState(servings); | <label>Servings<input type="number" value={people} min={1} onChange={e=>set(Math.max(1,+e.target.value))}/><output>{grams.map(g=>Math.round(g*people/Math.max(1,servings))+" g").join(", ")}</output></label>
+Baker percentage list | <ol>{grams.map((g,i)=><li key={i}>{grams[0]?(g/grams[0]*100).toFixed(1):0}% of flour weight</li>)}</ol>
+Batch weight summary | <p>Batch {grams.reduce((a,b)=>a+b,0)} g · {servings} portions</p>
+Oven temperature converter | const [c,set]=useState(180); | <label>Oven °C<input type="number" value={c} onChange={e=>set(+e.target.value)}/><output>{Math.round(c*9/5+32)} °F</output></label>
+Hydration calculator | const [water,set]=useState(75); | <label>Water (g)<input type="number" min={0} value={water} onChange={e=>set(+e.target.value)}/><output>{grams[0]?(water/grams[0]*100).toFixed(1):0}% hydration</output></label>
+Pan size substitution | const [diameter,set]=useState(24); | <label>New round pan cm<input type="range" min={12} max={36} value={diameter} onChange={e=>set(+e.target.value)}/><output>Multiply a 20 cm recipe by {(diameter**2/400).toFixed(2)}</output></label>
+Ingredient mass chart | const total=grams.reduce((a,b)=>a+b,0); | <dl>{grams.map((g,i)=><div key={i}><dt>Ingredient {i+1}</dt><dd><progress max={total||1} value={g}/> {g} g</dd></div>)}</dl>
+Food cost per serving | const [cost,set]=useState(8); | <label>Batch cost<input type="number" step=".01" min={0} value={cost} onChange={e=>set(+e.target.value)}/><output>{(cost/Math.max(1,servings)).toFixed(2)} per serving</output></label>
+Proofing schedule | const [start,set]=useState("08:30");const [h,m]=start.split(":").map(Number);const end=(h*60+m+90)%1440; | <label>Start proof<input type="time" value={start} onChange={e=>set(e.target.value)}/><output>{start?String(Math.floor(end/60)).padStart(2,"0")+":"+String(end%60).padStart(2,"0"):"—"}</output></label>
+Gram to ounce ledger | <table><tbody>{grams.map((g,i)=><tr key={i}><th>{g} g</th><td>{(g/28.3495).toFixed(2)} oz</td></tr>)}</tbody></table>
+[Workshop estimates]
+{hours=8,rate=60}:{hours?:number;rate?:number}={}
+Labour estimate with contingency | const [extra,set]=useState(10); | <label>Contingency %<input type="range" max={30} value={extra} onChange={e=>set(+e.target.value)}/><output>{(hours*rate*(1+extra/100)).toFixed(2)}</output></label>
+Billable increment rounding | <output>Chargeable hours: {Math.ceil(hours*4)/4} at quarter-hour intervals</output>
+Deposit split schedule | const total=hours*rate; | <dl><dt>Deposit 30%</dt><dd>{(total*.3).toFixed(2)}</dd><dt>On delivery</dt><dd>{(total*.7).toFixed(2)}</dd></dl>
+Overtime breakdown | const regular=Math.min(hours,8);const extra=Math.max(0,hours-8); | <p>{regular} regular + {extra} overtime hours = {(regular*rate+extra*rate*1.5).toFixed(2)}</p>
+Team effort allocation | const [people,set]=useState(2); | <label>Team size<input type="number" value={people} onChange={e=>set(Math.max(1,+e.target.value))}/><output>{(hours/people).toFixed(1)} hours per person</output></label>
+Budget runway meter | const [budget,set]=useState(1000); | <label>Budget<input type="number" value={budget} min={1} onChange={e=>set(Math.max(1,+e.target.value))}/><meter max={budget} value={Math.min(budget,hours*rate)}/><output>{(budget-hours*rate).toFixed(2)} remaining</output></label>
+Timebox conversion | <output>{Math.floor(hours*60/25)} full 25-minute sessions and {Math.round(hours*60%25)} minutes left</output>
+Break-even units | const [margin,set]=useState(12); | <label>Margin per unit<input type="number" min={1} value={margin} onChange={e=>set(Math.max(1,+e.target.value))}/><output>{Math.ceil(hours*rate/margin)} units</output></label>
+Milestone billing schedule | <ol>{[.2,.3,.5].map((share,i)=><li key={i}>Phase {i+1}: {(hours*rate*share).toFixed(2)}</li>)}</ol>
+Schedule buffer bands | <dl>{[10,20,30].map(n=><div key={n}><dt>{n}% buffer</dt><dd>{(hours*(1+n/100)).toFixed(1)} hours</dd></div>)}</dl>
+[Coordinates and maps]
+{lat=43.65,lon=-79.38}:{lat?:number;lon?:number}={}
+Hemisphere coordinate label | <output>{Math.abs(lat)}° {lat>=0?"N":"S"}, {Math.abs(lon)}° {lon>=0?"E":"W"}</output>
+Coordinate precision slider | const [places,set]=useState(3); | <label>Decimal places<input type="range" max={6} value={places} onChange={e=>set(+e.target.value)}/><output>{lat.toFixed(places)}, {lon.toFixed(places)}</output></label>
+Geo URI anchor | <a href={"geo:"+lat+","+lon}>Open coordinates in maps</a>
+Antipode readout | <output>Antipode: {-lat}, {(lon+360)%360-180}</output>
+Latitude band classifier | const a=Math.abs(lat); | <p>{a<=23.436?"Tropics":a>=66.564?"Polar circle":"Temperate zone"}</p>
+Coordinate degree minute display | const fmt=(x:number)=>Math.floor(Math.abs(x))+"° "+((Math.abs(x)%1)*60).toFixed(2)+"′"; | <p>{fmt(lat)} {lat<0?"S":"N"} / {fmt(lon)} {lon<0?"W":"E"}</p>
+Equirectangular map pin | <svg viewBox="0 0 360 180" role="img" aria-label={"Location "+lat+", "+lon}><rect width="360" height="180" fill="#d8e8dc"/><circle cx={lon+180} cy={90-lat} r="4" fill="#863e24"/></svg>
+Longitude local solar offset | <output>Mean solar offset from UTC: {Math.round(lon*4)} minutes</output>
+Distance from equator | <output>Approximately {Math.round(Math.abs(lat)*Math.PI/180*6371)} km along a meridian</output>
+GeoJSON point download | const data=JSON.stringify({type:"Point",coordinates:[lon,lat]}); | <a download="point.geojson" href={"data:application/geo+json,"+encodeURIComponent(data)}>Save map point</a>
+[Text transformations]
+{source="Copper Studio North"}:{source?:string}={}
+Editable slug builder | const [v,set]=useState(source); | <label>Heading<input value={v} onChange={e=>set(e.target.value)}/><code>{v.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}</code></label>
+Sentence boundary list | const phrases=[...new Intl.Segmenter("en",{granularity:"sentence"}).segment(source)]; | <ol>{phrases.map(s=><li key={s.index}>{s.segment}</li>)}</ol>
+UTF-8 byte budget | const bytes=new TextEncoder().encode(source).length; | <label>Encoded size <meter min={0} max={Math.max(bytes,64)} value={bytes}/>{bytes} bytes</label>
+Case conversion selector | const [mode,set]=useState("upper"); | <label>Case<select value={mode} onChange={e=>set(e.target.value)}><option>upper</option><option>lower</option></select><output>{mode==="upper"?source.toUpperCase():source.toLowerCase()}</output></label>
+Whitespace reveal view | <pre>{source.replaceAll(" ","·").replaceAll("\t","→").replaceAll("\n","↵\n")}</pre>
+Longest word inspector | const words=source.trim().split(/\s+/);const longest=words.reduce((a,b)=>b.length>a.length?b:a,""); | <output>Longest word: {longest} ({longest.length})</output>
+Text line numbering | <ol style={{whiteSpace:"pre-wrap"}}>{source.split(/\r?\n/).map((v,i)=><li key={i}>{v||" "}</li>)}</ol>
+Delimited field preview | const [separator,set]=useState(","); | <label>Separator<input maxLength={1} value={separator} onChange={e=>set(e.target.value)}/><output>{(separator?source.split(separator):[source]).map(s=>s.trim()).join(" · ")}</output></label>
+Percent encoding viewer | <dl><dt>Original</dt><dd>{source}</dd><dt>URL component</dt><dd><code>{encodeURIComponent(source)}</code></dd></dl>
+Unique vocabulary list | const words=source.toLowerCase().match(/\p{L}+/gu)??[]; | <ul>{[...new Set(words)].sort().map(w=><li key={w}>{w}</li>)}</ul>
+[Statistical displays]
+{values=[2,3,3,6,11]}:{values?:number[]}={}
+Median summary | const v=[...values].sort((a,b)=>a-b);const mid=Math.floor(v.length/2); | <output>Median: {v.length?(v.length%2?v[mid]:(v[mid-1]+v[mid])/2):"—"}</output>
+Population deviation | const avg=values.reduce((a,b)=>a+b,0)/(values.length||1);const variance=values.reduce((s,x)=>s+(x-avg)**2,0)/(values.length||1); | <output>Standard deviation: {values.length?Math.sqrt(variance).toFixed(2):"—"}</output>
+Running total ledger | let total=0; | <ol>{values.map((v,i)=><li key={i}>{v} → {total+=v}</li>)}</ol>
+Successive delta series | <ol>{values.slice(1).map((v,i)=><li key={i}>Change {i+1}: {v-values[i]}</li>)}</ol>
+Moving average line | <ol>{values.slice(2).map((v,i)=><li key={i}>{((values[i]+values[i+1]+v)/3).toFixed(2)}</li>)}</ol>
+Nearest-rank percentile | const [p,set]=useState(90);const sorted=[...values].sort((a,b)=>a-b); | <label>Percentile<input type="range" min={1} max={100} value={p} onChange={e=>set(+e.target.value)}/><output>{sorted[Math.ceil(p/100*sorted.length)-1]??"—"}</output></label>
+Frequency histogram | const counts=new Map<number,number>();for(const v of values)counts.set(v,(counts.get(v)??0)+1); | <dl>{[...counts].sort(([a],[b])=>a-b).map(([v,n])=><div key={v}><dt>{v}</dt><dd><meter value={n} max={values.length}/> {n}</dd></div>)}</dl>
+Range span readout | <output>{values.length?"Span: "+(Math.max(...values)-Math.min(...values)):"No observations"}</output>
+Above-average selection | const avg=values.reduce((a,b)=>a+b,0)/(values.length||1); | <p>Above mean: {values.filter(v=>v>avg).join(", ")||"None"}</p>
+Zero baseline normalizer | const min=Math.min(...values); | <table><tbody>{values.map((v,i)=><tr key={i}><th>{v}</th><td>{v-min} above minimum</td></tr>)}</tbody></table>
+[Print production]
+{pages=28,copies=50}:{pages?:number;copies?:number}={}
+Signature rounding estimator | <output>{Math.ceil(pages/4)*4-pages} blank pages required for saddle stitching</output>
+Duplex sheet calculator | <output>{Math.ceil(pages/2)*copies} sheets for {copies} duplex copies</output>
+Spine width estimate | const [caliper,set]=useState(.1); | <label>Paper thickness (mm)<input type="number" step=".01" min={0} value={caliper} onChange={e=>set(+e.target.value)}/><output>{(Math.ceil(pages/2)*caliper).toFixed(2)} mm spine</output></label>
+Bleed dimensions calculator | const [bleed,set]=useState(3); | <label>A4 bleed (mm)<input type="range" max={10} value={bleed} onChange={e=>set(+e.target.value)}/><output>{210+2*bleed} × {297+2*bleed} mm</output></label>
+Print run spoilage allowance | const [spare,set]=useState(5); | <label>Extra copies %<input type="range" max={20} value={spare} onChange={e=>set(+e.target.value)}/><output>{Math.ceil(copies*(1+spare/100))} copies to print</output></label>
+Trim mark corner specimen | <figure style={{border:"1px dashed",padding:12}}><div style={{border:"1px solid",padding:24}}>Trim area</div><figcaption>Outer guide shows bleed.</figcaption></figure>
+Imposed outer spread | const folios=Math.ceil(pages/4)*4; | <p>Outer front: {folios} / 1 · Outer back: 2 / {folios-1}</p>
+Print resolution check | const [pixels,set]=useState(2400); | <label>Source width in pixels<input type="number" min={0} value={pixels} onChange={e=>set(+e.target.value)}/><output>{(pixels/300).toFixed(2)} inches at 300 ppi</output></label>
+Ream purchase estimate | const sheets=Math.ceil(pages/2)*copies; | <dl><dt>500-sheet reams</dt><dd>{Math.ceil(sheets/500)}</dd><dt>Unused sheets</dt><dd>{Math.ceil(sheets/500)*500-sheets}</dd></dl>
+Page range parser | const [v,set]=useState("1-3,7");const selected=new Set<number>();for(const part of v.split(",")){if(!/^\d+(-\d+)?$/.test(part.trim()))continue;const [a,b]=part.trim().split("-").map(Number);for(let n=Math.max(1,a);n<=Math.min(pages,b??a);n++)selected.add(n)} | <label>Pages<input value={v} onChange={e=>set(e.target.value)}/><output>{[...selected].sort((a,b)=>a-b).join(", ")}</output></label>
+[Sorting and arrangement]
+{entries=["Beta","Alpha","Gamma"]}:{entries?:string[]}={}
+Reverse order switch | const [rev,set]=useState(false); | <section><button aria-pressed={rev} onClick={()=>set(!rev)}>Reverse order</button><ol>{(rev?[...entries].reverse():entries).map((s,i)=><li key={i}>{s}</li>)}</ol></section>
+Rotate first item to end | const [offset,set]=useState(0);const n=offset%(entries.length||1); | <button onClick={()=>set(offset+1)}>{[...entries.slice(n),...entries.slice(0,n)].join(" → ")||"Empty queue"}</button>
+Natural numeric order | const collator=new Intl.Collator("en",{numeric:true}); | <ol>{[...entries].sort(collator.compare).map((v,i)=><li key={i}>{v}</li>)}</ol>
+Shortest label first | <ul>{[...entries].sort((a,b)=>a.length-b.length).map((v,i)=><li key={i}>{v} ({v.length})</li>)}</ul>
+Pairing board | <ol>{entries.filter((_,i)=>i%2===0).map((s,i)=><li key={i}>{s} + {entries[i*2+1]??"Waiting for partner"}</li>)}</ol>
+Priority promotion control | const [top,set]=useState<string|null>(null); | <ul>{[...entries].sort((a,b)=>Number(b===top)-Number(a===top)).map((v,i)=><li key={i}>{v} <button onClick={()=>set(v)}>Pin first</button></li>)}</ul>
+Round robin teams | const [teams,set]=useState(2); | <section><label>Teams<input type="range" min={1} max={5} value={teams} onChange={e=>set(+e.target.value)}/></label>{Array.from({length:teams},(_,i)=><p key={i}>Team {i+1}: {entries.filter((_,j)=>j%teams===i).join(", ")}</p>)}</section>
+Consecutive run compression | const runs:{value:string;n:number}[]=[];for(const value of entries){const last=runs.at(-1);if(last?.value===value)last.n++;else runs.push({value,n:1})} | <ol>{runs.map((r,i)=><li key={i}>{r.value} × {r.n}</li>)}</ol>
+Adjacent pair inspector | <dl>{entries.slice(1).map((v,i)=><div key={i}><dt>Transition {i+1}</dt><dd>{entries[i]} → {v}</dd></div>)}</dl>
+Indexed entry picker | const [n,set]=useState(1); | <label>Position<input min={1} max={entries.length} type="number" value={n} onChange={e=>set(+e.target.value)}/><output>{entries[n-1]??"Outside list"}</output></label>

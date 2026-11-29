@@ -312,4 +312,9 @@ add('Safe-area bottom contact strip',stack(h('Studio support'),p('Reach the desk
 add('Touch-friendly segmented view',stack(row(radio('mode','Summary','Details')),p('Order accepted.'),'<div class="extra">'+facts(['Items','3'],['Shipping','Ground'])+'</div>'),'.row label{padding:.65rem;border:1px solid;border-radius:.3rem}.extra{display:none}main:has(label:nth-child(2) input:checked) .extra{display:block}');
 add('Responsive reading order',wrap('feature',stack(kicker('Studio visit'),h('Inside the print room'),p('Follow the paper from plate to press.')),pattern),'.feature{display:grid;gap:1rem}@media(min-width:44rem){.feature{grid-template-columns:1fr 1fr}.feature>:last-child{grid-column:1;grid-row:1}.feature>:first-child{grid-column:2}}');
 add('Compact appointment picker',box(h('Available appointments'),wrap('slots',radio('time','09:00','10:30','13:00','14:30'))),'.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.5rem}.slots label{padding:.8rem;border:1px solid}.slots label:has(:checked){background:#e1eadf}');
+group('Production handover');
+add('Print proof approval sheet',box(h('Proof approval'),facts(['Stock','Uncoated'],['Edition','First']),stack(checks('Trim verified','Colours approved','Pages complete'))));
+add('Shift handover register',table(['Time','Station','Next action'],[['09:00','Press A','Load stock'],['09:30','Bindery','Check fold']]));
+add('Equipment inspection ticket',box(h('Press inspection'),field('Inspection date',input('date')),field('Condition',select('Ready','Service due','Offline'))));
+add('Batch traceability card',box(kicker('Batch P-204'),h('Notebook covers'),facts(['Paper lot','K18'],['Quantity','120']),detail('Process history',ordered('Cut stock','Print covers','Inspect colour'))));
 export default records;

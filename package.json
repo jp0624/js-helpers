@@ -7,9 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build && node scripts/build_reference.mjs",
     "preview": "vite preview",
-    "validate:examples": "python scripts/build_examples.py && node scripts/build_catalog.mjs && node scripts/build_components.mjs && node scripts/build_frameworks.mjs",
-    "prebuild": "node scripts/build_catalog.mjs && node scripts/build_components.mjs && node scripts/build_frameworks.mjs",
-    "predev": "node scripts/build_catalog.mjs && node scripts/build_components.mjs && node scripts/build_frameworks.mjs"
+    "validate:examples": "python scripts/build_examples.py && node scripts/build_catalog.mjs && node scripts/build_components.mjs && node scripts/build_frameworks.mjs && node scripts/build_web.mjs",
+    "prebuild": "node scripts/build_catalog.mjs && node scripts/build_components.mjs && node scripts/build_frameworks.mjs && node scripts/build_web.mjs",
+    "predev": "node scripts/build_catalog.mjs && node scripts/build_components.mjs && node scripts/build_frameworks.mjs && node scripts/build_web.mjs"
   },
   "dependencies": {
     "react": "^19.2.7",

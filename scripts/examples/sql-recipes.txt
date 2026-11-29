@@ -273,3 +273,5 @@ Estimate total measured seconds per owner | SELECT owner,round(sum(ms)/1000.0,2)
 Identify queues above a workload share | WITH by_queue AS (SELECT queue,count(*) AS n FROM jobs GROUP BY queue) SELECT queue FROM by_queue WHERE n*1.0/(SELECT sum(n) FROM by_queue)>.3
 List missing queue-day combinations | WITH days AS (SELECT DISTINCT date(created) AS d FROM jobs) SELECT q.name,d FROM queues q CROSS JOIN days WHERE NOT EXISTS (SELECT 1 FROM jobs j WHERE j.queue=q.name AND date(j.created)=d)
 Display a summary and detail together | SELECT queue AS label,count(*) AS n FROM jobs GROUP BY queue UNION ALL SELECT 'All queues',count(*) FROM jobs
+[Production reporting]
+Find the first job crossing a cumulative time budget | WITH costs AS (SELECT id, SUM(COALESCE(ms,0)) OVER (ORDER BY id) AS total_ms FROM jobs) SELECT id,total_ms FROM costs WHERE total_ms>600 ORDER BY id LIMIT 1

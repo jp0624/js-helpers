@@ -7,7 +7,14 @@ const site = 'https://js-helpers.vercel.app';
 const project = 'https://github.com/jp0624/js-helpers';
 const socialImage = site + '/images/dev-helpers-share.jpg';
 const dist = 'dist';
-const examples = (await Promise.all(['examples','catalog-sql','catalog-node','catalog-typescript','catalog-components','catalog-react','catalog-next'].map(async name => JSON.parse(await readFile('src/'+name+'.json','utf8'))))).flat();
+const examples = (await Promise.all(['examples','catalog-sql','catalog-node','catalog-typescript','catalog-components','catalog-react','catalog-next','catalog-web'].map(async name => JSON.parse(await readFile('src/'+name+'.json','utf8'))))).flat();
+if (new Set(examples.map(e=>e.id)).size !== examples.length) throw Error('Duplicate reference ID');
+for (const [section, entries] of Map.groupBy(examples,e=>e.language)) {
+  if (entries.length < 250 || entries.length > 300) throw Error(section+' is outside the requested range: '+entries.length);
+  if(new Set(entries.map(e=>e.code.trim())).size!==entries.length) throw Error('Repeated snippet source in '+section);
+  const titles=entries.map(e=>e.title.trim().toLowerCase());
+  if(new Set(titles).size!==entries.length) throw Error('Duplicate title in '+section+': '+titles.filter((t,i)=>titles.indexOf(t)!==i).join(', '));
+}
 const home = await readFile(join(dist, 'index.html'), 'utf8');
 const stylesheet = home.match(/<link rel="stylesheet"[^>]+>/)?.[0];
 const themeScript = home.match(/<script>try\{document\.documentElement[^<]+<\/script>/)?.[0] ?? '';

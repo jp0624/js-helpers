@@ -298,3 +298,8 @@ Update a nested dictionary entry | (()=>{const state={byId:{1:items[0]}};return 
 Freeze a public snapshot | Object.isFrozen(Object.freeze([...items]))
 Return an unchanged reference for a no-op | ((list:readonly Item[],id:number)=>list.some(v=>v.id===id)?list.filter(v=>v.id!==id):list)(items,9)===items
 Copy a mutable working list from an iterable | (<T>(source:Iterable<T>):T[]=>Array.from(source))(items).map(item=>item.label)
+[Coordinate systems]
+type Point=readonly [x:number,y:number];const a:Point=[3,4],b:Point=[7,1];
+Compute a typed displacement vector | ((from:Point,to:Point):Point=>[to[0]-from[0],to[1]-from[1]])(a,b)
+Interpolate a readonly coordinate pair | ((p:Point,q:Point,t:number):Point=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])(a,b,.5)
+Reflect a coordinate across the vertical axis | (([x,y]:Point):Point=>[-x,y])(a)

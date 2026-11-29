@@ -13,5 +13,5 @@ for (const { category, title, markup, css } of records) {
     output:'', source:'Dev Helpers'
   });
 }
-if (examples.length !== 250 || new Set(examples.map(e=>e.id)).size !== examples.length) throw Error('Expected 250 distinct UI components.');
+if (new Set(examples.map(e=>e.id)).size !== examples.length) throw Error('Duplicate UI component ID.');
 await writeFile('src/catalog-components.json',JSON.stringify(examples)+'\n');

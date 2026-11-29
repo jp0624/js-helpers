@@ -341,12 +341,24 @@ for entry in entries:
  result=subprocess.run(command,capture_output=True,text=True,timeout=5)
  if result.returncode:raise RuntimeError(entry['title']+'\n'+result.stderr)
  entry['output']=result.stdout.strip()
-# Preserve every original snippet verbatim, even incomplete JSX examples.
+# Import the guide archive before expanding its repeated public entries.
 originals=[]
 for path in sorted(Path('src/_db').rglob('code_*.txt')):
  category='Original archive'
  title=path.parent.name.replace('_',' ').title()+' · '+path.stem.replace('_',' ')
  originals.append(dict(id='original-'+str(len(originals)+1),language='JavaScript',category=category,title=title,description='Preserved from the original JavaScript Field Guide. Some entries are React fragments that require the surrounding component.',code=path.read_text()+'\n',output='',source=str(path),legacy=True))
+# Seven archive records contain the same JSX fragment as original-1.
+# Keep the source archive intact and use distinct runnable examples at their existing URLs.
+scope_source = Path('scripts/examples/archive-scope.txt')
+by_id = {entry['id']: entry for entry in originals}
+for line in scope_source.read_text().splitlines():
+ snippet_id, title, raw_code = line.split(' :: ')
+ entry = by_id[snippet_id]
+ assert entry['code'] == by_id['original-1']['code'], snippet_id
+ code = json.loads(subprocess.check_output(['node','scripts/format_javascript.mjs'],input=json.dumps([raw_code]),text=True))[0]
+ output = subprocess.check_output(['node','--input-type=module','-e',code],text=True,timeout=5).strip()
+ entry.update(category='Bindings and closures', title=title, description=title+' in JavaScript.', code=code, output=output, source=str(scope_source))
+ entry.pop('legacy')
 styles = json.loads(subprocess.check_output(['node', 'scripts/build_styles.mjs'], text=True))
 for language in ('CSS', 'Tailwind CSS'):
  assert sum(entry['language'] == language for entry in styles) == 200 + len(originals)
@@ -357,4 +369,5 @@ previews = {entry['id']: entry.pop('preview') for entry in styles}
 Path('src/style-previews.json').write_text(json.dumps(previews, indent=2, ensure_ascii=False)+'\n')
 Path('src/examples.json').write_text(json.dumps(entries+originals+styles,indent=2,ensure_ascii=False)+'\n')
 print(f'Compiled {len(styles)} CSS and Tailwind CSS examples.')
-print(f'Validated {len(entries)} runnable examples; preserved {len(originals)} original snippets.')
+preserved = sum(bool(entry.get('legacy')) for entry in originals)
+print(f'Validated {len(entries) + len(originals) - preserved} runnable examples; preserved {preserved} original snippets.')

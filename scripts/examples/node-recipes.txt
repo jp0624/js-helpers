@@ -298,3 +298,7 @@ Select an ordinal suffix category | new Intl.PluralRules('en',{type:'ordinal'}).
 Format a conjunction list | new Intl.ListFormat('en',{style:'long',type:'conjunction'}).format(['SQL','CSS','JS'])
 Compare accented text at base sensitivity | new Intl.Collator('en',{sensitivity:'base'}).compare('café','cafe')
 Count grapheme clusters | [...new Intl.Segmenter('en',{granularity:'grapheme'}).segment('a👩‍💻')].length
+[File signatures]
+import {Buffer} from 'node:buffer'; const signature=Buffer.from('89504e470d0a1a0a','hex');
+Recognize a PNG header | signature.subarray(1,4).toString('ascii')==='PNG' && signature[0]===0x89
+Compare a partial file signature | Buffer.compare(signature.subarray(0,4),Buffer.from([137,80,78,71]))===0

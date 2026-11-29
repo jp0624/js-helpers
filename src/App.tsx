@@ -8,10 +8,11 @@ import nextCatalog from './catalog-next.json';
 import components from './catalog-components.json';
 import shell from './component-shell.html?raw';
 import {componentDocument} from './component-document.mjs';
-import previewUrl from './style-previews.json?url';
+import web from './catalog-web.json';
+import previewUrl from './catalog-previews.json?url';
 import './App.css';
 type Example={id:string;language:string;category:string;title:string;description:string;code:string;output:string;source:string;filename?:string;legacy?:boolean};
-const examples: Example[] = [...data, ...sql, ...node, ...typescript, ...components,...reactCatalog,...nextCatalog];
+const examples: Example[] = [...data, ...sql, ...node, ...typescript, ...components,...reactCatalog,...nextCatalog,...web];
 const languages = {
   'UI Components': {short: 'UI', runtime: 'HTML & CSS', extension: '.html', note: 'Download the standalone HTML file to try the component in your browser.'},
   React: {short:'React',runtime:'React 19 · TSX',extension:'.tsx',note:'Import the downloaded component into your React project.'},

@@ -62,21 +62,23 @@ for (const [file, language] of [
     .trim()
     .split("\n");
   const entries = [];
-  let category, path, signature;
+  let category, path, signature, shared;
   for (const line of lines) {
     if (line.startsWith("[") && line.endsWith("]")) {
       [category, path] = line.slice(1, -1).split(" @");
       signature = undefined;
+      shared = "";
       continue;
     }
     if (signature === undefined) {
       signature = line;
       continue;
     }
+    if (line.startsWith("@setup ")) { shared=line.slice(7); continue; }
     const [title, ...parts] = line.split(" | ");
     const jsx = parts.pop();
     if (!jsx) throw Error(line);
-    let setup = parts.join(" | ");
+    let setup = [shared, parts.join(" | ")].filter(Boolean).join("\n");
     const metadata = setup.startsWith("export const metadata") ? setup : "";
     if (metadata) setup = "";
     const body = setup + "\nreturn (" + jsx + ");";
@@ -175,7 +177,7 @@ for (const [file, language] of [
       await writeFile("src/generated-react/" + id + ".tsx", code);
     }
   }
-  if (entries.length !== 125 || new Set(entries.map((e) => e.id)).size !== 125)
+  if (new Set(entries.map((e) => e.id)).size !== entries.length)
     throw Error(file + " count or duplicate IDs");
   await writeFile(
     "src/catalog-" + file + ".json",

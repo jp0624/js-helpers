@@ -1,0 +1,58 @@
+[Intervals and scheduling]
+Merge overlapping meeting slots :: const slots=[[9,11],[10,12],[14,15]].toSorted((a,b)=>a[0]-b[0]);const merged=[];for(const [start,end] of slots){const last=merged.at(-1);if(last&&start<=last[1])last[1]=Math.max(last[1],end);else merged.push([start,end]);}console.log(merged);
+Find gaps between bookings :: const meetings=[[9,10],[11,12],[14,17]];console.log(meetings.slice(1).map(([start],i)=>[meetings[i][1],start]).filter(([a,b])=>a<b));
+Compute overlap length :: const overlap=([a,b],[c,d])=>Math.max(0,Math.min(b,d)-Math.max(a,c));console.log(overlap([10,16],[13,20]));
+Detect an overnight shift :: const duration=(start,end)=>(end-start+1440)%1440;console.log(duration(22*60,6*60));
+Split a shift at a break :: const shift=[9,17],pause=[12,13];console.log([[shift[0],pause[0]],[pause[1],shift[1]]]);
+Group tasks into timeboxes :: const tasks=[12,8,17,7,4],blocks=[];for(const n of tasks){const last=blocks.at(-1);if(last&&last.reduce((a,b)=>a+b,0)+n<=25)last.push(n);else blocks.push([n]);}console.log(blocks);
+Find a free appointment start :: const busy=[[9,10],[11,13]];console.log(Array.from({length:8},(_,i)=>i+9).find(t=>busy.every(([a,b])=>t+1<=a||t>=b)));
+Count simultaneous start events :: const times=[9,10,9,14,10,9];console.log([...Map.groupBy(times,t=>t)].map(([time,events])=>({time,count:events.length})));
+[Printing and geometry]
+Reduce a print aspect ratio :: const gcd=(a,b)=>b?gcd(b,a%b):a;const w=1800,h=1200,d=gcd(w,h);console.log([w/d,h/d]);
+Fit artwork within a bounding box :: const fit=(w,h,maxW,maxH)=>{const s=Math.min(maxW/w,maxH/h);return [Math.round(w*s),Math.round(h*s)]};console.log(fit(1200,900,320,180));
+Calculate polygon area by shoelace :: const points=[[0,0],[4,0],[4,3],[0,3]];console.log(Math.abs(points.reduce((sum,[x,y],i)=>{const [a,b]=points[(i+1)%points.length];return sum+x*b-y*a},0))/2);
+Rotate a point about an origin :: const rotate=([x,y],r)=>[x*Math.cos(r)-y*Math.sin(r),x*Math.sin(r)+y*Math.cos(r)];console.log(rotate([2,0],Math.PI/2).map(Math.round));
+Snap a point to a grid :: const grid=8;console.log([19,26].map(v=>Math.round(v/grid)*grid));
+Calculate bleed margins :: const trim={width:210,height:297},bleed=3;console.log(Object.fromEntries(Object.entries(trim).map(([k,v])=>[k,v+2*bleed])));
+Find saddle stitch blank pages :: const pages=29;console.log((4-pages%4)%4);
+Estimate pixels from physical size :: const mm=210,dpi=300;console.log(Math.round(mm/25.4*dpi));
+[Collections in practice]
+Choose a weighted median :: const rows=[[1,2],[5,5],[9,1]].toSorted((a,b)=>a[0]-b[0]);const half=rows.reduce((s,[,w])=>s+w,0)/2;let running=0;console.log(rows.find(([,w])=>(running+=w)>=half)[0]);
+Unroll run-length records :: const compressed=[['ink',3],['paper',2]];console.log(compressed.flatMap(([item,n])=>Array(n).fill(item)));
+Transpose a rectangular table :: const rows=[[1,2,3],[4,5,6]];console.log(rows[0].map((_,i)=>rows.map(r=>r[i])));
+Align rows by shared key :: const labels=new Map([[1,'Studio'],[2,'Print']]);const totals=[{id:2,n:7},{id:1,n:4}];console.log(totals.map(r=>({...r,label:labels.get(r.id)})));
+Resolve ranked ties :: const scores=[10,8,8,6];console.log(scores.map((v)=>1+scores.filter(s=>s>v).length));
+Build a triangular pair schedule :: const teams=['A','B','C','D'];console.log(teams.flatMap((a,i)=>teams.slice(i+1).map(b=>[a,b])));
+Compute symmetric inventory changes :: const before=new Set(['cup','pen']),after=new Set(['pen','pad']);console.log([...before.symmetricDifference(after)]);
+Allocate whole units fairly :: const n=17,groups=4;console.log(Array.from({length:groups},(_,i)=>Math.floor(n/groups)+(i<n%groups?1:0)));
+[Text and identifiers]
+Build a concordance index :: const words='paper ink paper type'.split(' ');const index=new Map();for(const [i,w] of words.entries())index.set(w,[...(index.get(w)??[]),i]);console.log(Object.fromEntries(index));
+Strip combining accents :: console.log('crème brûlée'.normalize('NFD').replace(/\p{M}/gu,''));
+Extract quoted labels :: const s='Tags: "hand made" and "press"';console.log([...s.matchAll(/"([^"]+)"/g)].map(m=>m[1]));
+Measure text in UTF-16 and UTF-8 :: const s='café ☕';console.log({units:s.length,bytes:new TextEncoder().encode(s).length});
+Build a bibliographic sort key :: const key=t=>t.toLowerCase().replace(/^(the|a|an)\s+/,'');console.log(['The Press','An Atlas','Paper'].toSorted((a,b)=>key(a).localeCompare(key(b))));
+Find common leading characters :: const words=['studio','study','student'];let prefix=words[0];while(prefix&&!words.every(w=>w.startsWith(prefix)))prefix=prefix.slice(0,-1);console.log(prefix);
+Truncate at a word boundary :: const text='A reference for the print studio',limit=17;console.log(text.length<=limit?text:text.slice(0,limit+1).replace(/\s+\S*$/,'')+'…');
+Escape a literal CSV field :: const field='Paper, "ivory"';console.log('"'+field.replaceAll('"','""')+'"');
+[Units and time]
+Derive the ISO week Monday :: const d=new Date('2028-06-15T00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);console.log(d.toISOString().slice(0,10));
+Project a date by business days :: const d=new Date('2028-03-03T00:00Z');for(let n=0;n<3;){d.setUTCDate(d.getUTCDate()+1);if(![0,6].includes(d.getUTCDay()))n++}console.log(d.toISOString().slice(0,10));
+Calculate a billing quarter :: const month=8;console.log('Q'+(1+Math.floor((month-1)/3)));
+Format an elapsed track time :: const seconds=185;console.log(Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
+Convert audio samples to seconds :: const frames=96000,rate=48000;console.log(frames/rate);
+Estimate a reading deadline :: const words=1400,wpm=200,start=Date.parse('2028-03-03T08:00Z');console.log(new Date(start+Math.ceil(words/wpm)*60000).toISOString());
+Normalize a compass bearing :: const bearing=-35;console.log(((bearing%360)+360)%360);
+[Financial arithmetic]
+Split a bill without losing cents :: const cents=1000,people=3;console.log(Array.from({length:people},(_,i)=>Math.floor(cents/people)+(i<cents%people?1:0)));
+Round an invoice to a nickel :: const cents=1483;console.log(Math.round(cents/5)*5);
+Sum invoice lines in minor units :: const lines=[{qty:3,cents:245},{qty:2,cents:499}];console.log(lines.reduce((sum,l)=>sum+l.qty*l.cents,0));
+Calculate a quantity discount band :: const bands=[[50,.2],[20,.1],[5,.05],[0,0]],qty=23;console.log(bands.find(([threshold])=>qty>=threshold)[1]);
+Compute a rolling cash balance :: const movements=[800,-210,340,-60];let balance=0;console.log(movements.map(v=>balance+=v));
+Calculate a break-even batch :: const setup=12000,price=900,unitCost=350;console.log(Math.ceil(setup/(price-unitCost)));
+Compare pack unit prices :: const packs=[{n:6,cents:600},{n:10,cents:950}];console.log(packs.toSorted((a,b)=>a.cents/a.n-b.cents/b.n)[0]);
+[Data exchange]
+Detect a UTF-8 byte-order mark :: const bytes=Uint8Array.of(239,187,191,65);const hasMark=[239,187,191].every((v,i)=>bytes[i]===v);console.log({hasMark,text:new TextDecoder().decode(bytes)});
+Encode a Unicode JSON document :: const record={title:'Café',copies:20};const bytes=new TextEncoder().encode(JSON.stringify(record));console.log(JSON.parse(new TextDecoder().decode(bytes)));
+Combine records by revision number :: const versions=[{id:'p',rev:1},{id:'x',rev:2},{id:'p',rev:3}],latest=new Map();for(const row of versions)if(!latest.has(row.id)||latest.get(row.id).rev<row.rev)latest.set(row.id,row);console.log([...latest.values()]);
+Flatten an object into dotted keys :: const flatten=(obj,prefix='')=>Object.entries(obj).flatMap(([key,value])=>{const path=prefix?prefix+'.'+key:key;return value&&typeof value==='object'&&!Array.isArray(value)?flatten(value,path):[[path,value]]});console.log(Object.fromEntries(flatten({print:{paper:'ivory',run:250},ready:true})));
+Build a UTF-8 length-prefixed record :: const bytes=new TextEncoder().encode('press');const record=new Uint8Array(2+bytes.length);new DataView(record.buffer).setUint16(0,bytes.length);record.set(bytes,2);console.log([...record]);
